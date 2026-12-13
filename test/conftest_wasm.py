@@ -77,6 +77,7 @@ FETCH_SKIPS = {
     'test_networking.py::TestHTTPRequestHandler::test_legacy_ssl_support': 'fetch does not support legacy SSL',
     'test_networking.py::TestHTTPRequestHandler::test_source_address': 'fetch cannot bind a source address',
     'test_networking.py::TestHTTPRequestHandler::test_gzip_trailing_garbage': 'fetch rejects trailing data after a gzip stream',
+    'test_networking.py::TestHTTPRequestHandler::test_read': 'fetch sends lowercase header names, test_fetch.py::test_read covers it',
 }
 
 WASM_SKIPS = {

@@ -80,14 +80,16 @@ test.describe('a media host that allows CORS', () => {
     expect(error.message).toContain('404');
   });
 
-  test('the JS host runs scripts in a nested worker', async () => {
-    const stdout = await page.evaluate(() => new Promise((resolve, reject) => {
+  test('the JS host runs scripts in a nested worker without network access', async () => {
+    const runJs = (script) => page.evaluate((script) => new Promise((resolve, reject) => {
       const worker = new Worker('/test-browser/host-worker.mjs', { type: 'module' });
       worker.onmessage = ({ data }) => resolve(data);
       worker.onerror = (event) => reject(new Error(event.message));
-      worker.postMessage('console.log(6 * 7)');
-    }));
-    expect(stdout).toBe('42\n');
+      worker.postMessage(script);
+    }), script);
+    expect(await runJs('console.log(6 * 7)')).toBe('42\n');
+    expect(await runJs("console.log([fetch, XMLHttpRequest, WebSocket].map((v) => typeof v).join(' '))"))
+      .toBe('undefined undefined undefined\n');
   });
 });
 

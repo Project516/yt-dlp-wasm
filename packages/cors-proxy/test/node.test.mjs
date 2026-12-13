@@ -27,8 +27,8 @@ describe('proxy', () => {
     return `http://127.0.0.1:${await listen(server)}/`;
   }
 
-  function ask(proxy, url, { origin = ORIGIN, key, method = 'GET', body } = {}) {
-    const headers = {};
+  function ask(proxy, url, { origin = ORIGIN, key, method = 'GET', body, headers: extra = {} } = {}) {
+    const headers = { ...extra };
     if (origin) headers.Origin = origin;
     if (key) headers['X-Ytdlp-Key'] = key;
     return fetch(`${proxy}?url=${encodeURIComponent(url)}`, { method, headers, body, redirect: 'manual' });
@@ -137,6 +137,20 @@ describe('proxy', () => {
       assert.equal(response.status, 403);
       assert.equal(response.headers.get('access-control-allow-origin'), null);
     }
+  });
+
+  test('refuses a bad X-Ytdlp-Headers value', async () => {
+    const proxy = await startProxy({ ALLOW_PRIVATE_TARGETS: 'true' });
+    const response = await ask(proxy, `http://127.0.0.1:${targetPort}/ok`, { headers: { 'X-Ytdlp-Headers': 'not json' } });
+    assert.equal(response.status, 400);
+    assert.equal(response.headers.get('access-control-allow-origin'), ORIGIN);
+  });
+
+  test('refuses with 429 when the rate limiter says so', async () => {
+    const proxy = await startProxy({ ALLOW_PRIVATE_TARGETS: 'true', RATE_LIMITER: { limit: async () => ({ success: false }) } });
+    const response = await ask(proxy, `http://127.0.0.1:${targetPort}/ok`);
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get('access-control-allow-origin'), ORIGIN);
   });
 
   test('answers preflight requests', async () => {

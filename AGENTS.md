@@ -10,9 +10,9 @@ A fork of [yt-dlp](https://github.com/yt-dlp/yt-dlp) that runs in WebAssembly, i
 
 ## Hazards
 
-1. **Pushing upstream.** `origin` is Project516/yt-dlp-wasm. `upstream` is yt-dlp/yt-dlp, fetch only. Never open a PR or push against upstream.
+1. **Writing to upstream.** `origin` is Project516/yt-dlp-wasm. `upstream` is yt-dlp/yt-dlp, fetch only. yt-dlp bans AI and LLM contributions, so never push, open a PR or issue, or comment there. Hand an upstream bug to the maintainer to report.
 2. **Squashing a sync.** Feature PRs squash merge. Sync PRs land with a merge commit and stay one commit, or every later sync conflicts. See [00_sync-and-release.md](docs/operations/00_sync-and-release.md).
-3. **Fixing upstream code here.** A bug that also happens with regular yt-dlp is fixed in yt-dlp/yt-dlp and arrives with the next sync.
+3. **Fixing upstream code here.** A bug that also happens with regular yt-dlp is fixed in yt-dlp/yt-dlp by a human and arrives with the next sync.
 
 ## Verifying
 

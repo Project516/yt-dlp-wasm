@@ -116,6 +116,15 @@ class TestFetchRequestHandler:
             with pytest.raises(TransportError):
                 res.read()
 
+    def test_read(self, handler):
+        with handler() as rh:
+            res = validate_and_send(rh, Request(f'{self.url}/plain'))
+            assert res.read(1) == PAYLOAD[:1]
+            assert not res.closed
+            assert res.read() == PAYLOAD[1:]
+            assert res.read() == b''
+            assert res.closed
+
     def test_large_body_in_blocks(self, handler):
         with handler() as rh:
             res = validate_and_send(rh, Request(f'{self.url}/large'))
