@@ -66,6 +66,8 @@ jobs:
         python -m pip install -U --require-hashes -r bundle/requirements/build.txt
     - name: Install dependencies
       run: pnpm install --frozen-lockfile
+    - name: Lint
+      run: pnpm lint
     - name: Build the yt-dlp wheel
       working-directory: packages/yt-dlp-wasm
       run: pnpm build

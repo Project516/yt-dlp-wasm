@@ -1,7 +1,7 @@
 # Run your own proxy for free
 
 Browsers block most requests yt-dlp needs to make. This Cloudflare Worker
-fetches them for you and hands the results back to the page, including cookies
+fetches them for you and returns the results to the page, including cookies
 and redirects. Cloudflare's free plan is enough for personal use.
 
 You only need this for the browser. In Node.js, `yt-dlp-wasm` makes requests
@@ -57,16 +57,9 @@ two secrets, the job skips itself.
 
 ## Use it
 
-yt-dlp-wasm reads two environment variables inside Pyodide:
+Pass the worker URL and your access key to the library as `createYtDlp({ corsProxy, corsProxyKey })`. The library sets them in Pyodide as `YTDLP_CORS_PROXY` and `YTDLP_CORS_PROXY_KEY`, and yt-dlp-wasm sends the key as the `X-Ytdlp-Key` header. In the demo, open Proxy settings, pick Custom proxy, and enter the URL and the key.
 
-- `YTDLP_CORS_PROXY`: the worker URL, for example
-  `https://yt-dlp-wasm-proxy.example.workers.dev`.
-- `YTDLP_CORS_PROXY_KEY`: your access key. yt-dlp-wasm sends it as the
-  `X-Ytdlp-Key` header.
-
-A page that hosts yt-dlp-wasm passes them in the `env` option of `loadPyodide`.
-With the key in page code, anyone who can load the page can read it. Keep the
-page private, or use a key you can rotate.
+With the key in page code, anyone who can load the page can read it. Keep the page private, or use a key you can rotate.
 
 ## Run it at home
 
@@ -92,17 +85,15 @@ Cloudflare Tunnel publishes the proxy, so you open no port on your router.
 4. The script prints an access key. In the demo, open Proxy settings, pick
    Custom proxy, and enter the tunnel's public URL and the key.
 
-The script accepts Node.js 22.23.4, 24.22.1 or 26.12.1 and newer releases of
-those lines (the floors are `NODE_FLOORS` in `setup.sh`). Older releases, odd
-versions and end-of-life lines have unfixed security bugs, so the script
-refuses them. When Node.js is missing or too old, it installs Node.js 24 from
+The script needs a supported Node.js release line with its latest security
+fixes. Older releases, odd versions and end-of-life lines have unfixed security
+bugs, so the script refuses them and prints the versions it accepts. When
+Node.js is missing or too old, it installs a supported release from
 NodeSource's apt repository and pins it above Debian's `nodejs`. NodeSource has
 no armhf package, so on armhf install a patched Node.js yourself first, for
 example from nodejs.org into `/usr/local`.
 
-The script also takes `--origins LIST` (default
-`https://yt-dlp-wasm.project516.dev`), `--port N` (default 8787), `--ref REF`
-(the git ref to download from, default `master`) and `--uninstall`. Running it
+`setup.sh --help` lists the other options and their defaults. Running it
 again keeps the access key and the settings you do not override. The key and
 settings, including the ref, are in `/etc/yt-dlp-wasm-proxy/env`, readable by
 root only.
@@ -131,7 +122,7 @@ A proxy at home can reach your home network, so `node.mjs` refuses targets that
 resolve to loopback, private, link-local or other internal addresses, with a
 403. `ALLOW_PRIVATE_TARGETS=true` turns the check off. The check resolves the
 name before the fetch does, so a DNS server that changes its answer between
-the two lookups can get around it. Keep the access key secret.
+the two lookups can bypass it. Keep the access key secret.
 
 The machine must stay online for the proxy to work.
 
@@ -158,8 +149,7 @@ bare `*` origin and no key. The worker refuses that combination.
 ## Demo deployment
 
 The `demo` environment (`pnpm wrangler deploy --env demo`) serves the public
-demo site. It allows one origin, has no access key, and limits each IP to 100
-requests per minute. Most people want `personal` instead.
+demo site. It allows one origin, has no access key, and rate limits each IP. Most people want `personal` instead.
 
 ## Protocol
 

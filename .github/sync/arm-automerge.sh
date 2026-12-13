@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Usage: arm-automerge.sh <pr> <squash|merge>. Needs GH_TOKEN and GH_REPO.
+# Usage: arm-automerge.sh <pr>. Needs GH_TOKEN and GH_REPO.
 # Arms auto-merge only when the base branch has a ruleset that requires an
 # approving review and status checks. Without them GitHub merges at once.
 set -euo pipefail
 
 pr="$1"
-method="$2"
 
 base="$(gh pr view "$pr" --json baseRefName --jq .baseRefName)"
 rules="$(gh api "repos/${GH_REPO}/rules/branches/${base}")"
@@ -20,5 +19,5 @@ if [ "$(gh pr view "$pr" --json autoMergeRequest --jq '.autoMergeRequest != null
   exit 0
 fi
 
-gh pr merge "$pr" --auto "--${method}"
-echo "Armed auto-merge (${method}) on #${pr}."
+gh pr merge "$pr" --auto --merge
+echo "Armed auto-merge on #${pr}."

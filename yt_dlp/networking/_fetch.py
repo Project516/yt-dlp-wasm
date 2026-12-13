@@ -228,9 +228,6 @@ class FetchBody(io.RawIOBase):
 
 
 class FetchResponseAdapter(Response):
-    def __init__(self, fp: FetchBody, url, headers: Message, status, reason):
-        super().__init__(fp=fp, url=url, headers=headers, status=status, reason=reason)
-
     def read(self, amt=None):
         if self.closed:
             return b''

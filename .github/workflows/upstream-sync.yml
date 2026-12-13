@@ -155,4 +155,4 @@ jobs:
               sleep 20
             done
 
-        .github/sync/arm-automerge.sh "${pr}" merge
+        .github/sync/arm-automerge.sh "${pr}"

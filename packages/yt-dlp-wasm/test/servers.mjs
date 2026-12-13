@@ -60,7 +60,6 @@ export async function startMediaServer({ cors = false } = {}) {
   return { ...server, cookies };
 }
 
-// A cookies.txt with one cookie for the local media host
 export const cookiesFor = (host, name, value) => `# Netscape HTTP Cookie File\n${host}\tFALSE\t/\tFALSE\t4102444800\t${name}\t${value}\n`;
 
 // Serves the package directory, so a page can import src/ and fetch dist/
