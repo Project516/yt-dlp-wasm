@@ -39,8 +39,6 @@ const logPanel = $('log-panel');
 const proxyPanel = $('proxy-panel');
 const logEl = $('log');
 
-// Settings
-
 function loadSettings() {
   try {
     return { mode: 'demo', url: '', key: '', ...JSON.parse(localStorage.getItem(STORAGE_KEY)) };
@@ -86,8 +84,6 @@ showSettings();
 showProxyUrlProblem();
 
 const usingDemoProxy = () => settings.mode === 'demo';
-
-// Cookies
 
 // A cookies file is a login, so it stays in memory and is never saved or put in a URL.
 // The version keys the runtime, so a changed file starts a fresh one without the text in the key.
@@ -139,8 +135,6 @@ $('cookies-clear').addEventListener('click', () => {
   cookiesInput.focus();
 });
 
-// Log
-
 const logLines = [];
 
 function onLog(line) {
@@ -168,8 +162,6 @@ $('show-log').addEventListener('click', () => {
   logPanel.open = true;
   logEl.focus();
 });
-
-// Runtime instance
 
 let instance;
 const SUPERSEDED = new Error('This runtime was replaced');
@@ -229,8 +221,6 @@ class UserError extends Error {
     this.target = target;
   }
 }
-
-// UI state
 
 function setStage(stage) {
   const current = STAGES.indexOf(stage);
@@ -301,8 +291,6 @@ function saveFile(file) {
   $('done').hidden = false;
   link.click();
 }
-
-// Download
 
 let current;
 

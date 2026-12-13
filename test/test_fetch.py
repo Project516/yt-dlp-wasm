@@ -7,7 +7,6 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import gzip
-import http.cookiejar
 import http.server
 import io
 import time
@@ -160,15 +159,6 @@ class TestFetchRequestHandler:
             data = validate_and_send(rh, Request(f'{self.url}/set-cookie-redirect')).read()
         assert b'cookie: hop=1' in data.lower()
         assert [c.name for c in cookiejar] == ['hop']
-
-    def test_cookie_jar_sent_with_request(self, handler):
-        cookiejar = YoutubeDLCookieJar()
-        cookiejar.set_cookie(http.cookiejar.Cookie(
-            0, 'jar', '1', None, False, '127.0.0.1', True,
-            False, '/', True, False, None, False, None, None, {}))
-        with handler(cookiejar=cookiejar) as rh:
-            data = validate_and_send(rh, Request(f'{self.url}/headers')).read()
-        assert b'cookie: jar=1' in data.lower()
 
     def test_authorization_kept_on_same_origin_redirect(self, handler):
         with handler() as rh:

@@ -1,6 +1,5 @@
 const JSPI = 'yt-dlp-wasm needs JavaScript Promise Integration';
 
-// Turns an error from the library into plain words and a next step.
 export function explain(error, { usingDemoProxy, hasCookies = false }) {
   const raw = String(error?.message ?? error)
     .replace(/\u001b\[[0-9;]*m/g, '')

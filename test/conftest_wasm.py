@@ -25,7 +25,6 @@ NO_SOCKETS_ALLOWED = (
 # Classes upstream parametrizes over its handlers, which also run for Fetch
 FETCH_CLASSES = (
     'test_networking.py::TestHTTPRequestHandler',
-    'test_networking.py::TestClientCertificate',
 )
 
 # Rows added to upstream's `handler,...` parametrizations, by test
@@ -72,7 +71,6 @@ FETCH_VALIDATION_CASES = {
 }
 
 FETCH_SKIPS = {
-    'test_networking.py::TestClientCertificate': 'fetch does not support client certificates',
     'test_networking.py::TestHTTPRequestHandler::test_verify_cert': 'fetch cannot disable certificate verification',
     'test_networking.py::TestHTTPRequestHandler::test_ssl_error': 'fetch cannot disable certificate verification',
     'test_networking.py::TestHTTPRequestHandler::test_legacy_ssl_extension': 'fetch does not support legacy SSL',

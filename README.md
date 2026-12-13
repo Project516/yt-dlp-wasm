@@ -54,34 +54,13 @@ await ytdlp.close();
 
 The package also installs a `yt-dlp-wasm` command that takes the arguments of `yt-dlp`.
 
-### Options
-
-`createYtDlp(options)` takes these, all optional:
-
-- `corsProxy`, `corsProxyKey`: URL and access key of a CORS proxy.
-- `cookies`: the text of a Netscape `cookies.txt` file. `extractInfo` and `download` use it as `cookiefile` unless their options set one. `run` adds `--cookies` unless the arguments have `--cookies` or `--no-cookies`. The file stays in Pyodide's memory and is never written to disk. In a browser the cookies go through your CORS proxy, and whoever runs it can see them, so use cookies only with a proxy you trust.
-- `pyodideIndexURL`: where Pyodide loads from. The default is jsDelivr in browsers and the installed `pyodide` package in Node.js.
-- `ffmpegCoreURL`: where the ffmpeg.wasm core loads from in browsers. The default is `@project516/ffmpeg-wasm-core-jspi` on jsDelivr. The directory must hold its `ffmpeg-core.js` and `ffmpeg-core.wasm` from `dist/esm`.
-- `wheelURL`: the yt-dlp wheel in browsers. The default is the package's `dist/` folder next to the module, so a bundler has to serve that folder or you pass this.
-- `env`: environment variables for Python.
-- `onLog(line, stream)`: receives each line yt-dlp writes to stdout or stderr.
-
-The returned object has these methods:
-
-- `run(args)` takes the arguments of `yt-dlp` and resolves with the exit code.
-- `extractInfo(url, options)` resolves with the info dict.
-- `download(urlOrInfo, options, { onProgress, outputDir })` downloads. Pass the info dict from `extractInfo` so the page is not extracted twice.
-- `close()` waits for running calls, and `terminate()` stops at once.
-
-The `options` are the keys of yt-dlp's Python `YoutubeDL` options, as JSON. Calls on one instance run one at a time.
-
-A browser `download` resolves with `{ name, data, mimeType }` for each file, with `data` a `Uint8Array` moved out of the worker without a copy, and frees the file from memory. A Node.js `download` resolves with `{ name, path, size, mimeType }`. Types are in [`src/index.d.ts`](packages/yt-dlp-wasm/src/index.d.ts).
+Options, methods and return values are in the [package README](packages/yt-dlp-wasm/README.md) and the types in [`src/index.d.ts`](packages/yt-dlp-wasm/src/index.d.ts).
 
 ### JSPI and the CORS proxy
 
-yt-dlp makes blocking network and ffmpeg calls. Pyodide waits on them with JavaScript Promise Integration (JSPI), so the runtime must have it: Chrome 137, Firefox 153, Safari 27 or Node.js 25. Without JSPI, `createYtDlp` rejects and names those versions.
+yt-dlp makes blocking network and ffmpeg calls. Pyodide waits on them with JavaScript Promise Integration (JSPI), which current versions of Chrome, Firefox, Safari and Node.js support. On an older browser or Node.js, `createYtDlp` fails with a message that names the versions you need.
 
-A browser blocks a request to another origin unless that origin allows it, and most sites do not. Set `corsProxy` to your own deployment of [`packages/cors-proxy`](packages/cors-proxy). Its README shows how to run one on Cloudflare's free plan, or on an always-on Linux machine at home with about 512 MB of RAM. YouTube often refuses requests from Cloudflare Workers, because they share datacenter IP addresses, so use a proxy at home for YouTube. Node.js sends requests directly and needs no proxy.
+A browser blocks a request to another origin unless that origin allows it, and most sites do not. Set `corsProxy` to your own deployment of [`packages/cors-proxy`](packages/cors-proxy). Its README shows how to run one on Cloudflare's free plan, or on an always-on Linux machine at home. YouTube often refuses requests from Cloudflare Workers, because they share datacenter IP addresses, so use a proxy at home for YouTube. Node.js sends requests directly and needs no proxy.
 
 ## Differences from yt-dlp
 
@@ -92,7 +71,7 @@ Where the platform cannot do what yt-dlp does, yt-dlp-wasm behaves differently:
 - There is no proxy support, no client certificate support, and no websocket support.
 - There are no threads, so fragments that yt-dlp downloads concurrently are downloaded one at a time.
 - ffmpeg can't open network inputs, so the ffmpeg downloader is unavailable. yt-dlp's own HLS and DASH downloaders are used instead.
-- In the browser, downloads live in memory, and `--cookies-from-browser` can't read the browser's cookies.
+- In the browser, downloads stay in memory, and `--cookies-from-browser` can't read the browser's cookies.
 
 ## Options
 
@@ -100,15 +79,19 @@ The options are the same as yt-dlp's. For the full reference see the [upstream R
 
 ## Development
 
-This is a pnpm monorepo. The Python package stays at the root as in upstream. The JavaScript lives in `packages/yt-dlp-wasm` (the library, CLI and Pyodide test harness), `packages/cors-proxy`, and the demo site in `apps/demo`.
+This is a pnpm monorepo. The Python package stays at the root as in upstream. The JavaScript lives in `packages/yt-dlp-wasm` (the library, CLI and Pyodide test harness), `packages/cors-proxy`, and the demo site in `apps/demo`. You need current Node.js and Python, and the Python packages in `bundle/requirements/build.txt`. The minimum versions are `engines` in `packages/yt-dlp-wasm/package.json` and `requires-python` in `pyproject.toml`.
 
 ```shell
 pnpm install
-pnpm --filter @project516/yt-dlp-wasm build
-pnpm --filter @project516/yt-dlp-wasm test
+pnpm lint
+cd packages/yt-dlp-wasm
+pnpm build   # the yt-dlp wheel, needed by the tests, the CLI and the demo
+pnpm test
 ```
 
-The test harness runs yt-dlp's own test suite inside Pyodide. It needs Node.js 25 or later.
+Run `pnpm test` in `packages/cors-proxy` and `apps/demo` for their tests. `pnpm dev` in `apps/demo` serves the demo. The default demo proxy only allows the live demo's origin, so open Proxy settings and use a proxy whose `ALLOWED_ORIGINS` includes `http://localhost:*`, such as your own `personal` Worker.
+
+The test harness runs yt-dlp's own test suite inside Pyodide. Its test servers run on `python3`, which needs the packages in `bundle/requirements/test.txt` and `default.txt`. The same suite runs on native CPython with `python -m devscripts.run_tests core`. Both must pass.
 
 ```shell
 cd packages/yt-dlp-wasm
@@ -116,7 +99,7 @@ node test-harness/run-tests.mjs core
 node test-harness/run-tests.mjs test/test_utils.py --pytest-args='-x'
 ```
 
-The same suite also runs on native CPython with `python -m devscripts.run_tests core`. Both must pass. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Pushes to `master` deploy the demo to GitHub Pages and the proxies to Cloudflare. To change the code, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Relationship to upstream
 

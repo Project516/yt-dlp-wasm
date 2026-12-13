@@ -110,7 +110,7 @@ describe('proxy', () => {
     t.mock.method(dns, 'lookup', async () => [{ address: '93.184.216.34', family: 4 }]);
     const proxy = await startProxy({});
     const response = await ask(proxy, 'http://unreachable.test:1/');
-    assert.notEqual(response.status, 403);
+    assert.equal(response.status, 502);
   });
 
   test('enforces the access key', async () => {

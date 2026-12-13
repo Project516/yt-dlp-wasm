@@ -45,12 +45,20 @@ await ytdlp.close();
 - `env`: environment variables for Python.
 - `onLog(line, stream)`: receives each line yt-dlp writes to stdout or stderr.
 
-The returned object has `run(args)`, which takes the arguments of `yt-dlp` and resolves with the exit code, `extractInfo(url, options)`, which resolves with the info dict, `download(url, options, { onProgress, outputDir })`, `close()` and `terminate()`. The `options` are the keys of yt-dlp's Python `YoutubeDL` options, as JSON. Calls on one instance run one at a time.
+The returned object has these methods:
+
+- `run(args)` takes the arguments of `yt-dlp` and resolves with the exit code.
+- `extractInfo(url, options)` resolves with the info dict.
+- `download(urlOrInfo, options, { onProgress, outputDir })` downloads. Pass the info dict from `extractInfo` so the page is not extracted twice.
+- `close()` waits for running calls, then releases Pyodide.
+- `terminate()` stops at once in a browser, and running calls reject. In Node.js, Python cannot be interrupted in process, so `terminate()` only refuses new calls.
+
+The `options` are the keys of yt-dlp's Python `YoutubeDL` options, as JSON. Calls on one instance run one at a time.
 
 A browser `download` resolves with `{ name, data, mimeType }` for each file, with `data` a `Uint8Array` moved out of the worker without a copy, and frees the file from memory. A Node.js `download` resolves with `{ name, path, size, mimeType }`. Progress events carry `status`, `downloadedBytes`, `totalBytes`, `speed` and `eta`, and postprocessor events carry `postprocessor` and `status`. Types are in `src/index.d.ts`.
 
 ### JSPI and the CORS proxy
 
-yt-dlp makes blocking network and ffmpeg calls. Pyodide waits on them with JavaScript Promise Integration (JSPI), so the runtime must have it: Chrome 137, Firefox 153, Safari 27 or Node.js 25. Without JSPI, `createYtDlp` rejects and names those versions.
+yt-dlp makes blocking network and ffmpeg calls. Pyodide waits on them with JavaScript Promise Integration (JSPI), which current versions of Chrome, Firefox, Safari and Node.js support. On an older browser or Node.js, `createYtDlp` fails with a message that names the versions you need.
 
-A browser blocks a request to another origin unless that origin allows it, and most sites do not. Set `corsProxy` to your own deployment of [`packages/cors-proxy`](https://github.com/Project516/yt-dlp-wasm/tree/master/packages/cors-proxy), a Cloudflare Worker that fetches pages for the browser. Node.js sends requests directly and needs no proxy.
+A browser blocks a request to another origin unless that origin allows it, and most sites do not. Set `corsProxy` to your own deployment of [`packages/cors-proxy`](https://github.com/Project516/yt-dlp-wasm/tree/master/packages/cors-proxy), which runs as a Cloudflare Worker or on a Linux machine at home. Node.js sends requests directly and needs no proxy.

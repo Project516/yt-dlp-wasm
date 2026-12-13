@@ -25,7 +25,6 @@ function runJs(script) {
   });
 }
 
-// `FS` is Pyodide's filesystem.
 export function createHost({ FS }) {
   let factory;
   const createCore = async (options) => {

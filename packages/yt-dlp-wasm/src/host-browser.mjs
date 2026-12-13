@@ -36,7 +36,6 @@ function runJs(script) {
   });
 }
 
-// `FS` is Pyodide's filesystem.
 export function createHost({ FS, coreUrl = CORE_URL }) {
   coreUrl = coreUrl.replace(/\/$/, '');
   let factory;

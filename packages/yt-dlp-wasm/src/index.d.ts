@@ -74,7 +74,7 @@ export interface YtDlp {
   download(url: string | Record<string, unknown>, options?: YtDlpJsonOptions, download?: DownloadOptions): Promise<Array<BrowserFile | NodeFile>>;
   /** Finishes the calls in progress, then releases Pyodide. */
   close(): Promise<void>;
-  /** Stops now. Calls in progress reject. */
+  /** Browser: stops now and calls in progress reject. Node.js: refuses new calls only. */
   terminate(): void;
 }
 

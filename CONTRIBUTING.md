@@ -34,17 +34,9 @@ A pull request needs the required checks to pass and one approval from project51
 
 ## Tests
 
-Two suites must pass:
+CI runs every suite on each pull request. Before you open one, run the tests for what you changed, as shown under [Development](README.md#development) in the README. Native CPython and Pyodide must both pass.
 
-```shell
-# Upstream's tests on native CPython
-python -m devscripts.run_tests core
-
-# The same core tests inside Pyodide, with Node.js 25 or later
-pnpm install && node packages/yt-dlp-wasm/test-harness/run-tests.mjs core
-```
-
-Change a test for wasm only when it hits a platform limit, for example a test server that starts a thread. Adapt it to check the same behavior where possible. Otherwise skip it on emscripten with a reason that names the limit. Do not skip a test because a feature is unfinished.
+Change a test for wasm only when it hits a platform limit. See [docs/internals/01_testing.md](docs/internals/01_testing.md).
 
 ## Code style
 
