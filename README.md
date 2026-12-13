@@ -103,7 +103,7 @@ Pushes to `master` deploy the demo to GitHub Pages and the proxies to Cloudflare
 
 ## Relationship to upstream
 
-This fork tracks the stable releases of `yt-dlp/yt-dlp`. A daily workflow merges each new release tag and publishes a new minor version of the npm package, and the release notes name the yt-dlp version it is based on. Bugs that also happen with regular yt-dlp, such as a broken site or a missing extractor, belong in the [upstream issue tracker](https://github.com/yt-dlp/yt-dlp/issues/new/choose). Bugs that only happen under WebAssembly belong in the [issues of this repository](https://github.com/Project516/yt-dlp-wasm/issues).
+This fork tracks the stable releases of `yt-dlp/yt-dlp`. A daily workflow merges each new release tag and publishes a new minor version of the npm package, and the release notes name the yt-dlp version it is based on. Bugs that also happen with regular yt-dlp, such as a broken site or a missing extractor, belong in the [upstream issue tracker](https://github.com/yt-dlp/yt-dlp/issues/new/choose). Upstream does not accept reports written with AI tools, so write them yourself. Bugs that only happen under WebAssembly belong in the [issues of this repository](https://github.com/Project516/yt-dlp-wasm/issues).
 
 Upstream's release builds, installation methods, and update channels do not apply to this fork. Upstream's [Changelog](Changelog.md) is kept as history.
 

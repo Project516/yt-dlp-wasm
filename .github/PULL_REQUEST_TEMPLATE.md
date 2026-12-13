@@ -17,7 +17,8 @@ file could not do it. -->
 
 <!-- This fork takes changes for running in WebAssembly. Fixes that also apply
 to regular yt-dlp, such as extractor fixes, go to
-https://github.com/yt-dlp/yt-dlp. Say why this change belongs here. -->
+https://github.com/yt-dlp/yt-dlp, which does not accept AI-written pull
+requests. Say why this change belongs here. -->
 
 ## Verification
 

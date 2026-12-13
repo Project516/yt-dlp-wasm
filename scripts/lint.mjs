@@ -8,6 +8,7 @@ const root = path.resolve(import.meta.dirname, '..');
 const FORK_DIRS = ['packages/', 'apps/', 'scripts/', 'docs/', '.github/sync/', '.github/parity/'];
 const FORK_FILES = new Set([
   'AGENTS.md', 'README.md', 'CONTRIBUTING.md', 'Maintainers.md', 'package.json', 'pnpm-workspace.yaml',
+  '.github/SECURITY.md',
   '.coderabbit.yaml', '.github/dependabot.yml', '.github/PULL_REQUEST_TEMPLATE.md',
   '.github/workflows/cancel-closed-pr.yml', '.github/workflows/cors-proxy.yml', '.github/workflows/pages.yml',
   '.github/workflows/release-js.yml', '.github/workflows/site-parity.yml', '.github/workflows/sync-release.yml',

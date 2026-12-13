@@ -12,7 +12,7 @@ body:
     attributes:
       label: Checklist
       options:
-        - label: The same URL and options work with regular yt-dlp on a desktop. If they fail there too, I'll report it to [yt-dlp/yt-dlp](https://github.com/yt-dlp/yt-dlp/issues/new/choose) instead
+        - label: The same URL and options work with regular yt-dlp on a desktop. If they fail there too, I'll report it to [yt-dlp/yt-dlp](https://github.com/yt-dlp/yt-dlp/issues/new/choose) instead, written by me without AI tools as [its policy](https://github.com/yt-dlp/yt-dlp/blob/master/CONTRIBUTING.md#no-ai--no-llm-policy) requires
           required: true
         - label: I've searched [the issues](https://github.com/Project516/yt-dlp-wasm/issues?q=is%3Aissue) in this repository, including closed ones
           required: true

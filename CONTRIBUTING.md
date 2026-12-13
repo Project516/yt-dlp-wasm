@@ -8,6 +8,8 @@ Report to [yt-dlp/yt-dlp](https://github.com/yt-dlp/yt-dlp/issues/new/choose) if
 
 If you are not sure, run the same command with regular yt-dlp first.
 
+yt-dlp does not accept issues, pull requests or comments written with AI or LLM tools. See [its policy](https://github.com/yt-dlp/yt-dlp/blob/master/CONTRIBUTING.md#no-ai--no-llm-policy). Write anything you send there yourself.
+
 ## Opening an issue
 
 Use one of the templates and fill in every required field. For a bug, include:
@@ -29,7 +31,7 @@ A pull request needs the required checks to pass and one approval from project51
 - Behave like upstream yt-dlp. A difference is acceptable only where the platform cannot do the thing, such as raw sockets, threads, subprocesses, or browser-forbidden headers.
 - Add new files instead of editing upstream ones. When an upstream file has to change, keep the edit small and gate it on `sys.platform == 'emscripten'`.
 - Keep memory use bounded and avoid copying downloaded media more than needed.
-- Send extractor fixes and new extractors to upstream, not here.
+- Send extractor fixes and new extractors to upstream, not here. Upstream's no-AI policy applies to them.
 - Your changes are released under AGPL-3.0-or-later. See [LICENSE](LICENSE).
 
 ## Tests

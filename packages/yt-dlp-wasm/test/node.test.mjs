@@ -81,6 +81,9 @@ describe('yt-dlp-wasm in Node.js', () => {
     await assert.rejects(
       ytdlp.download(`${media.url}/tiny.mp4`, { outtmpl: '/somewhere/else/%(title)s.%(ext)s' }, { outputDir }),
       /outside outputDir/);
+    await assert.rejects(
+      ytdlp.download(`${media.url}/tiny.mp4`, { paths: { temp: '/somewhere/else' } }, { outputDir }),
+      /outside outputDir/);
     const files = await ytdlp.download(`${media.url}/tiny.mp4`, { outtmpl: path.join(outputDir, 'abs.%(ext)s') }, { outputDir });
     assert.deepEqual(files.map(({ name }) => name), ['abs.mp4']);
   });

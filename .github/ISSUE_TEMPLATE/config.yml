@@ -2,4 +2,4 @@ blank_issues_enabled: false
 contact_links:
   - name: Report a bug that also happens with regular yt-dlp
     url: https://github.com/yt-dlp/yt-dlp/issues/new/choose
-    about: Broken sites and extractor bugs belong to upstream yt-dlp
+    about: Broken sites and extractor bugs belong to upstream yt-dlp. It does not accept reports written with AI tools.
