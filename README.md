@@ -31,7 +31,7 @@ The wasm code lives in new files and in small changes to upstream files that app
 
 ## Try it in your browser
 
-The demo at <https://yt-dlp-wasm.project516.dev> runs yt-dlp in your browser and saves a video or its audio as a file. It needs a browser with JSPI (see below) and sends its requests through a rate limited proxy meant for personal use. The demo may not work from cloud servers, some VPNs, or automated browsers, because the proxy's domain challenges that traffic. If a site asks you to sign in, you can load a cookies.txt file in the demo's Cookies settings. Whoever runs the proxy can see the cookies, so load them only if you trust it. The file stays in memory until you close the page. Its source is in [`apps/demo`](apps/demo).
+The demo at <https://yt-dlp-wasm.project516.dev> runs yt-dlp in your browser and saves a video or its audio as a file. It needs a browser with JSPI (see below) and sends its requests through a rate limited proxy meant for personal use. If a site asks you to sign in, you can load a cookies.txt file in the demo's Cookies settings. Whoever runs the proxy can see the cookies, so load them only if you trust it. The file stays in memory until you close the page. Its source is in [`apps/demo`](apps/demo).
 
 ## Use it as a library
 
