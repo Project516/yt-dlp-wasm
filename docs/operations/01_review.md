@@ -6,7 +6,7 @@ The master ruleset `master-merge-gate` needs one approval, and a push dismisses 
 
 The bot runs free models and can be wrong. When a finding is wrong, answer the thread with evidence, such as a command output or a link to the code. When the bot only comments and every finding is shown false, an admin can merge with `gh pr merge <n> --admin`. If the bot fails to review a head, a Sonnet subagent reviews instead.
 
-The bot never reviews a PR whose diff is only lockfiles or binaries, even after `/review`. Its log says `no reviewable text diff, skipping`. For a lockfile-only PR, read the release notes of each changed package and check each new integrity hash against the registry. A binary-only PR gets the Sonnet subagent review. Then an admin merges with `gh pr merge <n> --admin` and the PR's usual merge method once CI passes.
+The bot never reviews a PR whose diff is only lockfiles or binaries, even after `/review`. Its log says `no reviewable text diff, skipping`. For a lockfile-only PR, read the release notes of each changed package and check each new integrity hash against the registry. A binary-only PR gets an independent review. Then an admin merges with `gh pr merge <n> --admin` and the PR's usual merge method once CI passes.
 
 CodeRabbit also comments but is not the gate. `.coderabbit.yaml` turns off its approve and request-changes workflow and skips sync PRs. A finding on upstream code gets a reply that says so, not a fix. That fix belongs in yt-dlp/yt-dlp.
 
