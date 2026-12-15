@@ -19,7 +19,12 @@ export function explain(error, { usingDemoProxy, hasCookies = false }) {
     return { title: 'The proxy does not allow this site', detail: usingDemoProxy ? 'Use a custom proxy, and add this site to its allowed origins.' : "Add this site to your proxy's allowed origins." };
   }
   if (/Failed to fetch|NetworkError|Load failed/.test(raw)) {
-    return { title: `Could not reach ${proxy}`, detail: 'Check your connection and the proxy URL. A proxy that does not allow this site fails the same way.' };
+    return {
+      title: `Could not reach ${proxy}`,
+      detail: usingDemoProxy
+        ? 'Check your connection. The demo proxy may also have used up its daily requests, which reset at midnight UTC. Until then, use a custom proxy.'
+        : 'Check your connection and the proxy URL. A proxy that does not allow this site fails the same way.',
+    };
   }
   if (/sign in to confirm|not a bot/i.test(raw)) {
     return {
