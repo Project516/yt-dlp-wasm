@@ -7,7 +7,7 @@ import { retryFlagged } from './retry.js';
 const wheels = import.meta.glob('../../../packages/yt-dlp-wasm/dist/*.whl', { query: '?url', import: 'default', eager: true });
 const [wheelURL] = Object.values(wheels);
 
-const DEMO_PROXY = import.meta.env.VITE_DEMO_PROXY_URL || 'https://yt-dlp-demo-proxy.project516.dev';
+const DEMO_PROXY = import.meta.env.VITE_DEMO_PROXY_URL || 'https://yt-dlp-wasm-proxy-demo.ytdlp-wasm-demo.workers.dev';
 const STORAGE_KEY = 'yt-dlp-wasm-demo';
 const MAX_LOG_LINES = 2000;
 const MAX_COOKIES_BYTES = 2 * 1024 * 1024;
@@ -323,7 +323,7 @@ function progressHandler(run) {
 }
 
 async function start(url, kind, codec) {
-  const run = { canceled: false };
+  const run = { canceled: false, demoProxy: usingDemoProxy() };
   current = run;
   resetView();
   setBusy(true);
@@ -374,7 +374,7 @@ async function start(url, kind, codec) {
       if (panel) panel.open = true;
       error.target?.focus();
     } else {
-      const { title, detail } = explain(error, { usingDemoProxy: usingDemoProxy(), hasCookies: Boolean(cookies.text) });
+      const { title, detail } = explain(error, { usingDemoProxy: run.demoProxy, hasCookies: Boolean(cookies.text) });
       showError(title, detail);
     }
     $('show-log').hidden = !logLines.length;

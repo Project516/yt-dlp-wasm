@@ -30,3 +30,9 @@ test('a bad cookies file gets its own message', () => {
   const error = new Error("ERROR: '/.yt-dlp-wasm/cookies.txt' does not look like a Netscape format cookies file");
   assert.equal(explain(error, { usingDemoProxy: true }).title, 'That is not a cookies.txt file');
 });
+
+test('an unreachable demo proxy mentions its daily limit', () => {
+  const error = new TypeError('Failed to fetch');
+  assert.match(explain(error, { usingDemoProxy: true }).detail, /daily requests/);
+  assert.doesNotMatch(explain(error, { usingDemoProxy: false }).detail, /daily/);
+});
