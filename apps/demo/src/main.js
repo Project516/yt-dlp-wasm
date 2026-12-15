@@ -323,7 +323,7 @@ function progressHandler(run) {
 }
 
 async function start(url, kind, codec) {
-  const run = { canceled: false };
+  const run = { canceled: false, demoProxy: usingDemoProxy() };
   current = run;
   resetView();
   setBusy(true);
@@ -374,7 +374,7 @@ async function start(url, kind, codec) {
       if (panel) panel.open = true;
       error.target?.focus();
     } else {
-      const { title, detail } = explain(error, { usingDemoProxy: usingDemoProxy(), hasCookies: Boolean(cookies.text) });
+      const { title, detail } = explain(error, { usingDemoProxy: run.demoProxy, hasCookies: Boolean(cookies.text) });
       showError(title, detail);
     }
     $('show-log').hidden = !logLines.length;
