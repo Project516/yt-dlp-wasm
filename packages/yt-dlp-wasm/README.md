@@ -1,6 +1,6 @@
 # @project516/yt-dlp-wasm
 
-This package runs yt-dlp unmodified on [Pyodide](https://pyodide.org), in browsers and Node.js, behind a small JavaScript API.
+This package runs yt-dlp unmodified on [Pyodide](https://pyodide.org), in browsers and Node.js, behind a small JavaScript API. To see it work before you install it, try the [demo](https://yt-dlp-wasm.project516.dev).
 
 ```sh
 pnpm add @project516/yt-dlp-wasm
