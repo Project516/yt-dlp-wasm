@@ -9,6 +9,21 @@ directly.
 
 ## Deploy
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Project516/yt-dlp-wasm/tree/master/packages/cors-proxy)
+
+The button copies this folder into a new repository on your GitHub or GitLab
+account and deploys it from there with Workers Builds. On the setup page:
+
+1. Sign in or create a free Cloudflare account.
+2. Add the site you run yt-dlp-wasm on to `ALLOWED_ORIGINS`.
+3. Set `ACCESS_KEY` to a long random value, for example the output of
+   `openssl rand -hex 24`.
+
+When the deploy finishes, the dashboard shows the worker URL. Each push to the
+new repository deploys again.
+
+### Deploy with Wrangler
+
 1. Create a free account at https://dash.cloudflare.com/sign-up.
 2. Install the dependencies:
 
@@ -24,21 +39,21 @@ directly.
    pnpm wrangler login
    ```
 
-4. Add your site to `ALLOWED_ORIGINS` under `[env.personal.vars]` in
-   `wrangler.toml`, then deploy. Wrangler prints the worker URL.
+4. Add your site to `ALLOWED_ORIGINS` under `[vars]` in `wrangler.toml`, then
+   deploy. Wrangler prints the worker URL.
 
    ```sh
-   pnpm wrangler deploy --env personal
+   pnpm wrangler deploy
    ```
 
 5. Set an access key. Wrangler prompts for the value. Pick a long random one,
    for example the output of `openssl rand -hex 24`.
 
    ```sh
-   pnpm wrangler secret put ACCESS_KEY --env personal
+   pnpm wrangler secret put ACCESS_KEY
    ```
 
-The `personal` environment refuses every request until `ACCESS_KEY` is set.
+The worker refuses every request until `ACCESS_KEY` is set.
 
 ### Deploy from CI
 
@@ -52,8 +67,8 @@ repository secrets, next to `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`:
 
 The job writes a temporary config from them, so the hostname never enters the
 repository. It turns workers.dev off, sets `REQUIRE_ACCESS_KEY`, and leaves the
-`ACCESS_KEY` secret alone. Set that secret once with step 5 above. Without the
-two secrets, the job skips itself.
+`ACCESS_KEY` secret alone. Set that secret once with step 5 of Deploy with
+Wrangler. Without the two secrets, the job skips itself.
 
 ## Use it
 
@@ -132,7 +147,7 @@ The machine must stay online for the proxy to work.
 | --- | --- |
 | `ALLOWED_ORIGINS` | Comma-separated list of origins that may use the proxy. Requests from other origins, or without an `Origin` header, get a 403. A port of `*`, as in `http://localhost:*`, matches any port. A bare `*` allows every origin, and only works when `ACCESS_KEY` is set. |
 | `ACCESS_KEY` | When set, requests must send it in the `X-Ytdlp-Key` header. Set it as a secret, never in `wrangler.toml`. |
-| `REQUIRE_ACCESS_KEY` | When set, requests are refused until `ACCESS_KEY` exists. The `personal` environment sets it. |
+| `REQUIRE_ACCESS_KEY` | When set, requests are refused until `ACCESS_KEY` exists. The default deploy sets it. |
 | `ALLOW_PRIVATE_TARGETS` | `node.mjs` only. Set to `true` to allow targets on loopback and private networks. Off by default. |
 | `HOST`, `PORT` | `node.mjs` only. Where it listens. The defaults are `127.0.0.1` and `8787`. |
 | `RATE_LIMITER` | Optional rate limit binding. When present, each client IP is limited by it. The `demo` environment sets one. |
@@ -149,7 +164,7 @@ bare `*` origin and no key. The worker refuses that combination.
 ## Demo deployment
 
 The `demo` environment (`pnpm wrangler deploy --env demo`) serves the public
-demo site. It allows one origin, has no access key, and rate limits each IP. Most people want `personal` instead.
+demo site. It allows one origin, has no access key, and rate limits each IP. Most people want the default deploy instead.
 
 ## Protocol
 
