@@ -10,5 +10,18 @@
   },
   "devDependencies": {
     "wrangler": "^4.171.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ALLOWED_ORIGINS": {
+        "description": "Comma-separated origins that may use the proxy. Add the site you run yt-dlp-wasm on. A port of `*` matches any port."
+      },
+      "ACCESS_KEY": {
+        "description": "Clients send this in the `X-Ytdlp-Key` header. Pick a long random value, for example the output of `openssl rand -hex 24`."
+      },
+      "REQUIRE_ACCESS_KEY": {
+        "description": "Refuses every request until `ACCESS_KEY` is set. Leave it as `true`."
+      }
+    }
   }
 }

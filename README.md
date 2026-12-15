@@ -103,7 +103,7 @@ pnpm build   # the yt-dlp wheel, needed by the tests, the CLI and the demo
 pnpm test
 ```
 
-Run `pnpm test` in `packages/cors-proxy` and `apps/demo` for their tests. `pnpm dev` in `apps/demo` serves the demo. The default demo proxy only allows the live demo's origin, so open Proxy settings and use a proxy whose `ALLOWED_ORIGINS` includes `http://localhost:*`, such as your own `personal` Worker.
+Run `pnpm test` in `packages/cors-proxy` and `apps/demo` for their tests. `pnpm dev` in `apps/demo` serves the demo. The default demo proxy only allows the live demo's origin, so open Proxy settings and use a proxy whose `ALLOWED_ORIGINS` includes `http://localhost:*`, such as your own personal Worker.
 
 The test harness runs yt-dlp's own test suite inside Pyodide. Its test servers run on `python3`, which needs the packages in `bundle/requirements/test.txt` and `default.txt`. The same suite runs on native CPython with `python -m devscripts.run_tests core`. Both must pass.
 
