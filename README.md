@@ -1,6 +1,14 @@
 # yt-dlp-wasm
 
-yt-dlp-wasm runs [yt-dlp](https://github.com/yt-dlp/yt-dlp) in the browser and in Node.js through WebAssembly. It has no server of its own. The download logic runs on the user's device, so a web page or a Node.js program can fetch video without a backend that hosts yt-dlp.
+yt-dlp-wasm runs [yt-dlp](https://github.com/yt-dlp/yt-dlp) in the browser and in Node.js through WebAssembly. It has no server of its own.
+
+**[Try the demo](https://yt-dlp-wasm.project516.dev).** Paste a link, and your browser downloads the video or its audio.
+
+![The demo downloads a trailer from YouTube and saves it as an MP4 file](docs/demo.gif)
+
+<sub>Sped up while the runtime loads and the video downloads. Video: [Cosmos Laundromat, Pilot: Trailer](https://www.youtube.com/watch?v=u8Y6S6ev-Vg) by the Blender Foundation, [CC BY](https://creativecommons.org/licenses/by/3.0/).</sub>
+
+The download logic runs on the user's device, so a web page or a Node.js program can fetch video without a backend that hosts yt-dlp.
 
 It is a fork of yt-dlp. The extractors, format selection, output templates, and options are upstream's code.
 
@@ -14,6 +22,12 @@ It is a fork of yt-dlp. The extractors, format selection, output templates, and 
 - **CORS proxy.** A small proxy in [`packages/cors-proxy`](packages/cors-proxy) that relays requests for browsers. It runs as a Cloudflare Worker or on a Linux machine at home. It also carries the headers browsers refuse to set, so cookies and redirects work as they do in Node.js.
 
 The wasm code lives in new files and in small changes to upstream files that apply only when `sys.platform == 'emscripten'`. That keeps merges from upstream cheap.
+
+## Trade-offs
+
+- **CORS.** A web page can't read responses from most other sites, so in the browser yt-dlp's requests go through a CORS proxy. The proxy only relays requests and responses. Extraction, downloading and ffmpeg run in the browser. Whoever runs the proxy can see the traffic, including cookies, so run your own for anything private. Node.js needs no proxy.
+- **First load.** The first visit downloads about 20 MB compressed: Pyodide, the Python packages yt-dlp uses, the yt-dlp wheel, and ffmpeg.wasm. ffmpeg.wasm is about half of that and loads on the first ffmpeg command. The browser caches these files, so later visits start faster.
+- **Memory.** In the browser, a download stays in the tab's memory until the page saves it. A merge keeps the video and audio in memory while ffmpeg.wasm writes the output, so it needs room for all three. Long or high-resolution videos can fail on phones and low-memory devices. In Node.js, files go to disk.
 
 ## Try it in your browser
 
