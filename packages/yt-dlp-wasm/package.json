@@ -43,7 +43,7 @@
     "pyodide": "314.0.8"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2"
+    "@playwright/test": "1.66.0"
   },
   "publishConfig": {
     "access": "public"
