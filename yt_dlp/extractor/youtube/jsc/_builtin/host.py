@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pathlib
 import sys
 
 from yt_dlp.extractor.youtube.jsc._builtin.ejs import EJSBaseJCP
@@ -31,6 +32,19 @@ def _get_host():
 class HostJCP(EJSBaseJCP, BuiltinIEContentProvider):
     PROVIDER_NAME = 'host'
     JS_RUNTIME_NAME = 'host'
+    # Off upstream because old players would fill the disk. Here the cache lives in memory
+    # with the instance, and _real_bulk_solve removes old players.
+    _ENABLE_PREPROCESSED_PLAYER_CACHE = True
+    _MAX_CACHED_PLAYERS = 3
+
+    def _real_bulk_solve(self, /, requests):
+        yield from super()._real_bulk_solve(requests)
+        if not self.ie.cache.enabled:
+            return
+        directory = pathlib.Path(self.ie.cache._get_cache_fn(self._CACHE_SECTION, 'player', 'json')).parent
+        players = sorted(directory.glob('player,*'), key=lambda path: path.stat().st_mtime, reverse=True)
+        for path in players[self._MAX_CACHED_PLAYERS:]:
+            path.unlink()
 
     def _run_js_runtime(self, stdin: str, /) -> str:
         from pyodide.ffi import JsException, run_sync
