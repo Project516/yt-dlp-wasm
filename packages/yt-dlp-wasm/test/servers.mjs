@@ -60,6 +60,23 @@ export async function startMediaServer({ cors = false } = {}) {
   return { ...server, cookies };
 }
 
+// Serves an HLS stream. `stats.peak` is the most segments requested at the same time.
+export async function startHlsServer(segments) {
+  const stats = { peak: 0 };
+  let active = 0;
+  const playlist = ['#EXTM3U', '#EXT-X-TARGETDURATION:1', ...segments.flatMap((_, i) => ['#EXTINF:1,', `${i}.ts`]), '#EXT-X-ENDLIST'];
+  const server = await listen((req, res) => {
+    const segment = /^\/(\d+)\.ts$/.exec(req.url);
+    if (!segment) return res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl' }).end(playlist.join('\n'));
+    stats.peak = Math.max(stats.peak, ++active);
+    setTimeout(() => {
+      active--;
+      res.end(segments[segment[1]]);
+    }, 50);
+  });
+  return { ...server, stats };
+}
+
 export const cookiesFor = (host, name, value) => `# Netscape HTTP Cookie File\n${host}\tFALSE\t/\tFALSE\t4102444800\t${name}\t${value}\n`;
 
 // Serves the package directory, so a page can import src/ and fetch dist/

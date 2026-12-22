@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { createYtDlp, YtDlpError } from '../src/node.mjs';
-import { FIXTURES, startMediaServer } from './servers.mjs';
+import { FIXTURES, startHlsServer, startMediaServer } from './servers.mjs';
 
 describe('yt-dlp-wasm in Node.js', () => {
   let media;
@@ -75,6 +75,23 @@ describe('yt-dlp-wasm in Node.js', () => {
       onProgress: () => { throw new Error('handler bug'); },
     });
     assert.deepEqual(files.map(({ name }) => name), ['handler.mp4']);
+  });
+
+  test('download fetches fragments at the same time', async () => {
+    const segments = Array.from({ length: 12 }, (_, i) => Buffer.alloc(200_000 + i, i));
+    const hls = await startHlsServer(segments);
+    try {
+      const downloaded = [];
+      const [file] = await ytdlp.download(`${hls.url}/stream.m3u8`, {
+        outtmpl: 'fragments.%(ext)s', fixup: 'never', concurrent_fragment_downloads: 4,
+      }, { outputDir, onProgress: (event) => event.type === 'download' && downloaded.push(event.downloadedBytes) });
+      assert.deepEqual(fs.readFileSync(file.path), Buffer.concat(segments));
+      assert.equal(hls.stats.peak, 4);
+      assert.deepEqual(downloaded, downloaded.toSorted((a, b) => a - b));
+      assert.equal(downloaded.at(-1), file.size);
+    } finally {
+      await hls.close();
+    }
   });
 
   test('download refuses an absolute template outside outputDir', async () => {

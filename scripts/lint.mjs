@@ -13,8 +13,8 @@ const FORK_FILES = new Set([
   '.github/workflows/cancel-closed-pr.yml', '.github/workflows/cors-proxy.yml', '.github/workflows/pages.yml',
   '.github/workflows/release-js.yml', '.github/workflows/site-parity.yml', '.github/workflows/sync-release.yml',
   '.github/workflows/upstream-sync.yml', '.github/workflows/wasm.yml',
-  'test/conftest_wasm.py', 'test/test_fetch.py', 'test/test_fetch_proxy.py', 'test/test_wasm_ffmpeg.py',
-  'test/wasm_helper.py', 'test/test_jsc/test_host_provider.py',
+  'test/conftest_wasm.py', 'test/test_fetch.py', 'test/test_fetch_proxy.py', 'test/test_wasm_executor.py',
+  'test/test_wasm_ffmpeg.py', 'test/wasm_helper.py', 'test/test_jsc/test_host_provider.py',
   'yt_dlp/networking/_fetch.py', 'yt_dlp/utils/_wasm.py', 'yt_dlp/extractor/youtube/jsc/_builtin/host.py',
 ]);
 const TEXT = /\.(md|mjs|js|ts|py|sh|ya?ml|toml|json|html|css|txt)$/;
