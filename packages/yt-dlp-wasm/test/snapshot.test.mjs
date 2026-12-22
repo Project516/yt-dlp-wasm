@@ -9,7 +9,7 @@ import createModule from 'pyodide/pyodide.asm.mjs';
 import { createYtDlp } from '../src/node.mjs';
 import { loadSnapshot } from '../src/snapshot.mjs';
 
-const archive = zlib.gunzipSync(fs.readFileSync(new URL('../dist/snapshot.bin.gz', import.meta.url)));
+const archive = zlib.gunzipSync(fs.readFileSync(new URL('../dist/snapshot.bin', import.meta.url)));
 const start = (env) => loadSnapshot({ archive, loadPyodide, createModule, env });
 const python = async (py, code) => JSON.parse(await py.runPythonAsync(`import json\n${code}`));
 

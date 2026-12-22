@@ -1,5 +1,6 @@
-// Writes dist/snapshot.bin.gz, which lets Node.js skip installing and importing yt-dlp.
-// Run it after build-wheel.mjs.
+// Writes dist/snapshot.bin, which lets a start skip installing and importing yt-dlp.
+// Run it after build-wheel.mjs. The file is gzipped, but a .gz name would make some servers
+// send Content-Encoding, and browsers would then decompress it too early.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
@@ -56,6 +57,6 @@ py.FS.writeFile('/tmp/ffmpeg-versions.json', JSON.stringify(versions));
 py.runPython(fs.readFileSync(new URL('prepare-snapshot.py', import.meta.url), 'utf8'));
 clearFreeMemory(py._module);
 const archive = zlib.gzipSync(packSnapshot(py.makeMemorySnapshot(), files), { level: 9 });
-fs.writeFileSync(new URL('snapshot.bin.gz', DIST), archive);
-console.log(`Wrote snapshot.bin.gz (${(archive.length / 1e6).toFixed(1)} MB)`);
+fs.writeFileSync(new URL('snapshot.bin', DIST), archive);
+console.log(`Wrote snapshot.bin (${(archive.length / 1e6).toFixed(1)} MB)`);
 process.exit(0);

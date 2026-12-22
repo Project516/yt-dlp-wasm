@@ -1,8 +1,8 @@
 # Snapshot start
 
-Installing the Python packages and importing yt-dlp takes most of a start. In Node.js the library skips both. `pnpm build` runs them once, saves Pyodide's memory and the installed files in `dist/snapshot.bin.gz`, and each start loads that file.
+Installing the Python packages and importing yt-dlp takes most of a start. The library skips both. `pnpm build` runs them once, saves Pyodide's memory and the installed files in `dist/snapshot.bin`, and each start loads that file.
 
-`_makeSnapshot` and `_loadSnapshot` are private Pyodide options. That is acceptable because `pyodide` is pinned to an exact version and the library tests start from the snapshot. A snapshot loads only into the Pyodide build that made it, so `pyodideIndexURL` uses the regular start from the wheel, and so do browsers.
+`_makeSnapshot` and `_loadSnapshot` are private Pyodide options. That is acceptable because `pyodide` is pinned to an exact version and the library tests start from the snapshot. A snapshot loads only into the Pyodide build that made it, so another build uses the regular start from the wheel. One snapshot serves both Node.js and browsers.
 
 ## Rules for code that runs at import
 

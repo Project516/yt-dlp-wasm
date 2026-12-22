@@ -13,7 +13,7 @@
 - **Engine**: `src/engine.mjs`, which runs the Python half of the API (`src/python-api.mjs`) for both entries.
 - **Worker**: `src/worker.mjs`, the module Web Worker that holds Pyodide in browsers.
 - **Wheel**: the pure-Python wheel of `yt_dlp/` that `scripts/build-wheel.mjs` builds into `dist/`. The library installs it with micropip.
-- **Snapshot**: `dist/snapshot.bin.gz`, Pyodide's memory after `import yt_dlp` plus the installed files. Node.js starts from it. See [02_snapshot.md](02_snapshot.md).
+- **Snapshot**: `dist/snapshot.bin`, Pyodide's memory after `import yt_dlp` plus the installed files. The library starts from it. See [02_snapshot.md](02_snapshot.md).
 - **CLI**: `bin/cli.mjs`, which runs yt-dlp through the library in Node.js with the arguments of the real `yt-dlp`.
 - **Demo**: `apps/demo`, the site at https://yt-dlp-wasm.project516.dev.
 - **Sidecar**: the CPython process that serves the test suite's HTTP servers while the tests run in Pyodide.

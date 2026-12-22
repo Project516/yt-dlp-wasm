@@ -30,7 +30,7 @@ async function startFromSnapshot(options) {
   const [{ loadPyodide }, { default: createModule }, archive] = await Promise.all([
     import('pyodide'),
     import('pyodide/pyodide.asm.mjs'),
-    readDist('snapshot.bin.gz').then(promisify(zlib.gunzip)),
+    readDist('snapshot.bin').then(promisify(zlib.gunzip)),
   ]);
   return loadSnapshot({ archive, loadPyodide, createModule, ...options });
 }

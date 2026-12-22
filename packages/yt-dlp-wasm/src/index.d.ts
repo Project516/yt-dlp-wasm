@@ -12,7 +12,8 @@ export interface YtDlpOptions {
   cookies?: string;
   /**
    * Where Pyodide loads from. Defaults to jsDelivr in browsers and to the npm package in Node.js.
-   * The start is slower if it is another version, because the snapshot fits only the default one.
+   * Another version of Pyodide makes the start slower, because the snapshot fits only the default one.
+   * In Node.js, setting this at all does.
    */
   pyodideIndexURL?: string;
   /** Browser only. Where the ffmpeg.wasm core loads from. Defaults to jsDelivr. */

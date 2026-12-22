@@ -31,7 +31,7 @@ async function init({ corsProxy, corsProxyKey, cookies, pyodideIndexURL = PYODID
   if (!wheelURL && version === PYODIDE_VERSION) {
     const [{ default: createModule }, archive] = await Promise.all([
       import(`${indexURL}pyodide.asm.mjs`),
-      fetchSnapshot(snapshotURL ?? new URL('../dist/snapshot.bin.gz', import.meta.url)),
+      fetchSnapshot(snapshotURL ?? new URL('../dist/snapshot.bin', import.meta.url)),
     ]);
     py = await loadSnapshot({ archive, loadPyodide, createModule, ...options });
   } else {
