@@ -86,6 +86,9 @@ def download(request):
         'postprocessor_hooks': [postprocessor_hook()],
         'post_hooks': [files.append],
     }
+    if options['noprogress']:
+        # yt-dlp formats the progress text on every update, even when nothing prints it
+        options['progress_delta'] = float('inf')
     options['paths'] = {**options.get('paths', {}), 'home': request['home']}
     target = request['url']
     with yt_dlp.YoutubeDL(options) as ydl:
