@@ -22,6 +22,12 @@ export interface YtDlpOptions {
   snapshotURL?: string;
   /** Browser only. A yt-dlp wheel to install instead of starting from the snapshot, which is slower. */
   wheelURL?: string;
+  /**
+   * Node.js only. A directory that keeps yt-dlp's cache for later instances, which makes repeated
+   * YouTube extractions faster. By default the cache is in memory. The command uses
+   * `yt-dlp-wasm` in the user's cache directory.
+   */
+  cacheDir?: string;
   /** Environment variables for Python. */
   env?: Record<string, string>;
   /** Receives each line yt-dlp writes. */

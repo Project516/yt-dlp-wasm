@@ -16,6 +16,7 @@ export { YtDlpError } from './errors.mjs';
 
 const DIST = new URL('../dist/', import.meta.url);
 const WHEEL_MOUNT = '/yt-dlp-wasm-dist';
+const CACHE_MOUNT = '/.yt-dlp-wasm/cache';
 
 async function readDist(name) {
   try {
@@ -63,7 +64,7 @@ function assertInside(home, { outtmpl, paths = {} }) {
 
 export async function createYtDlp(options = {}) {
   assertJspi();
-  const { corsProxy, corsProxyKey, cookies, pyodideIndexURL, onLog, env = {} } = options;
+  const { corsProxy, corsProxyKey, cookies, pyodideIndexURL, cacheDir, onLog, env = {} } = options;
   assertCookies(cookies);
   const pyodideOptions = {
     ...(onLog && {
@@ -72,6 +73,7 @@ export async function createYtDlp(options = {}) {
     }),
     env: {
       ...env,
+      ...(cacheDir && { XDG_CACHE_HOME: CACHE_MOUNT }),
       ...(corsProxy && { YTDLP_CORS_PROXY: corsProxy }),
       ...(corsProxyKey && { YTDLP_CORS_PROXY_KEY: corsProxyKey }),
     },
@@ -80,6 +82,11 @@ export async function createYtDlp(options = {}) {
   const py = pyodideIndexURL
     ? await startFromWheel({ ...pyodideOptions, indexURL: pyodideIndexURL })
     : await startFromSnapshot(pyodideOptions);
+  if (cacheDir) {
+    await fs.mkdir(cacheDir, { recursive: true });
+    py.FS.mkdirTree(CACHE_MOUNT);
+    py.mountNodeFS(CACHE_MOUNT, path.resolve(cacheDir));
+  }
 
   let host;
   const engine = await createEngine({

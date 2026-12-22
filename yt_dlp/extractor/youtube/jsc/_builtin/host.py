@@ -33,8 +33,7 @@ def _get_host():
 class HostJCP(EJSBaseJCP, BuiltinIEContentProvider):
     PROVIDER_NAME = 'host'
     JS_RUNTIME_NAME = 'host'
-    # Off upstream because old players would fill the disk. Here the cache lives in memory
-    # with the instance, and _real_bulk_solve removes old players.
+    # Off upstream because old players would fill the disk. Here _real_bulk_solve removes them.
     _ENABLE_PREPROCESSED_PLAYER_CACHE = True
     _MAX_CACHED_PLAYERS = 3
 

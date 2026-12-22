@@ -113,6 +113,18 @@ describe('yt-dlp-wasm in Node.js', () => {
     });
   });
 
+  test('cacheDir holds the cache on disk', async () => {
+    const cacheDir = path.join(outputDir, 'cache');
+    const entry = path.join(cacheDir, 'yt-dlp/section/key.json');
+    fs.mkdirSync(path.dirname(entry), { recursive: true });
+    fs.writeFileSync(entry, '{}');
+    const other = await createYtDlp({ cacheDir });
+    assert.equal(await other.run(['--rm-cache-dir']), 0);
+    await other.close();
+    assert.ok(!fs.existsSync(entry));
+    assert.ok(fs.existsSync(cacheDir));
+  });
+
   test('a closed instance rejects new calls', async () => {
     const other = await createYtDlp();
     await other.close();

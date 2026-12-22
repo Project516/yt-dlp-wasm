@@ -43,6 +43,7 @@ await ytdlp.close();
 - `ffmpegCoreURL`: where the ffmpeg.wasm core loads from in browsers. The default is `@project516/ffmpeg-wasm-core-jspi` on jsDelivr. The directory must hold its `ffmpeg-core.js` and `ffmpeg-core.wasm` from `dist/esm`.
 - `snapshotURL`: the snapshot that yt-dlp starts from in browsers. The default is `dist/snapshot.bin` in the package, next to the module, so a bundler has to serve that folder or you pass this.
 - `wheelURL`: a yt-dlp wheel to install in browsers instead of starting from the snapshot. This is a smaller download but a slower start.
+- `cacheDir`: a directory that keeps yt-dlp's cache for later instances in Node.js, which makes repeated YouTube extractions faster. By default the cache is in memory. The `yt-dlp-wasm` command uses `~/.cache/yt-dlp-wasm`.
 - `env`: environment variables for Python.
 - `onLog(line, stream)`: receives each line yt-dlp writes to stdout or stderr.
 
