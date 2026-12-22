@@ -2,6 +2,7 @@
 
 A snapshot cannot hold compiled extension modules or JS objects, so nothing here may load one.
 """
+import functools
 import gc
 import importlib
 import importlib.machinery
@@ -79,3 +80,8 @@ for name in [name for name in sys.modules if name.partition('.')[0] == NATIVE_PA
 DeferredModule.preparing = False
 importlib.invalidate_caches()
 gc.collect()
+# These hold facts about the build machine, such as whether its output is a terminal
+for cached in gc.get_objects():
+    if isinstance(cached, functools._lru_cache_wrapper) and cached.__module__.startswith('yt_dlp.'):
+        cached.cache_clear()
+del cached

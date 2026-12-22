@@ -54,8 +54,9 @@ function unpackSnapshot(archive) {
   const start = 4 + new DataView(archive.buffer, archive.byteOffset).getUint32(0, true);
   const header = JSON.parse(new TextDecoder().decode(archive.subarray(4, start)));
   const memory = archive.subarray(start, start + header.memory);
-  // A copy, so the files do not keep the memory's part of the archive alive
-  const contents = archive.slice(start + header.memory);
+  // A copy, so the files do not keep the memory's part of the archive alive.
+  // `slice` would not copy a Node.js Buffer.
+  const contents = new Uint8Array(archive.subarray(start + header.memory));
   let offset = 0;
   const files = header.files.map(([path, length]) => [path, contents.subarray(offset, offset += length)]);
   return { memory, files };
@@ -70,10 +71,12 @@ export async function loadSnapshot({ archive, loadPyodide, createModule, env = {
     // Pyodide copies the snapshot into the module's memory without growing it first
     async createPyodideModule(settings) {
       const module = await createModule(settings);
-      module.growMemory(memory.length);
+      module.growMemory(settings.INITIAL_MEMORY);
       return module;
     },
   });
+  // Pyodide keeps its options, and with them the whole archive
+  delete py._api.config._loadSnapshot;
   writeFiles(py.FS, files);
   py.globals.set('_snapshot_env', JSON.stringify(env));
   py.runPython(REFRESH);

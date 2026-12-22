@@ -18,10 +18,12 @@ test('a start from the snapshot does not repeat state from the build', async () 
   const first = await start({ ONLY_FIRST: 'yes' });
   const second = await start();
   const state = `
-import os, random, sys, time
+import functools, gc, os, random, sys, time
 from yt_dlp.globals import LAZY_EXTRACTORS, all_plugins_loaded
 json.dumps({
     'random': random.random(), 'zone': time.strftime('%z %Z', time.localtime()), 'env': os.environ.get('ONLY_FIRST'), 'noPlugins': os.environ.get('YTDLP_NO_PLUGINS'),
+    'cached': [f.__qualname__ for f in gc.get_objects() if isinstance(f, functools._lru_cache_wrapper)
+        and f.__module__.startswith('yt_dlp.') and f.cache_info().currsize],
     'imported': 'yt_dlp.YoutubeDL' in sys.modules, 'lazy': LAZY_EXTRACTORS.value, 'pluginsLoaded': all_plugins_loaded.value,
 })`;
   const [a, b] = [await python(first, state), await python(second, state)];
@@ -29,9 +31,17 @@ json.dumps({
   assert.equal(a.zone, '+0900 UTC+0900');
   assert.equal(a.env, 'yes');
   assert.equal(b.env, null);
-  for (const { imported, lazy, pluginsLoaded, noPlugins } of [a, b]) {
-    assert.deepEqual({ imported, lazy, pluginsLoaded, noPlugins }, { imported: true, lazy: true, pluginsLoaded: false, noPlugins: null });
+  for (const { cached, imported, lazy, pluginsLoaded, noPlugins } of [a, b]) {
+    assert.deepEqual({ cached, imported, lazy, pluginsLoaded, noPlugins }, { cached: [], imported: true, lazy: true, pluginsLoaded: false, noPlugins: null });
   }
+});
+
+test('a start from the snapshot does not keep the archive in memory', async () => {
+  const py = await start();
+  const [site] = py.runPython('import site; site.getsitepackages()').toJs();
+  const { contents } = py.FS.lookupPath(`${site}/yt_dlp/__init__.py`).node;
+  assert.ok(contents.buffer.byteLength < archive.length / 2);
+  assert.equal(py._api.config._loadSnapshot, undefined);
 });
 
 test('the native crypto package loads after a start from the snapshot', async () => {
@@ -64,7 +74,8 @@ test('another Pyodide starts from the wheel', async () => {
   const pyodideIndexURL = path.dirname(fileURLToPath(import.meta.resolve('pyodide')));
   const logs = [];
   const ytdlp = await createYtDlp({ pyodideIndexURL, onLog: (line) => logs.push(line) });
-  assert.equal(await ytdlp.run(['--version']), 0);
-  assert.match(logs.join('\n'), /^\d{4}\.\d{2}\.\d{2}/m);
+  await ytdlp.run(['-v']);
+  // The snapshot leaves brotli out
+  assert.match(logs.join('\n'), /Optional libraries: .*brotli/);
   await ytdlp.close();
 });
