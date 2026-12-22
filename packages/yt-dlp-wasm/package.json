@@ -33,7 +33,7 @@
     "node": ">=25"
   },
   "scripts": {
-    "build": "node scripts/build-wheel.mjs",
+    "build": "node scripts/build-wheel.mjs && node scripts/build-snapshot.mjs",
     "prepack": "pnpm build",
     "test": "node --test test/*.test.mjs",
     "test:browser": "playwright test"

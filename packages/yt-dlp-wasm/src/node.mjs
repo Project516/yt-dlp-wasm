@@ -2,24 +2,47 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import zlib from 'node:zlib';
 import { assertCookies } from './cookies.mjs';
+import { installYtDlp } from './dependencies.mjs';
 import { createEngine } from './engine.mjs';
 import { createHost } from './host-node.mjs';
 import { assertJspi } from './jspi.mjs';
 import { mimeTypeOf } from './mime.mjs';
+import { loadSnapshot } from './snapshot.mjs';
 
 export { YtDlpError } from './errors.mjs';
 
 const DIST = new URL('../dist/', import.meta.url);
 const WHEEL_MOUNT = '/yt-dlp-wasm-dist';
 
-async function wheelName() {
+async function readDist(name) {
   try {
-    return JSON.parse(await fs.readFile(new URL('wheel.json', DIST), 'utf8')).wheel;
+    return await fs.readFile(new URL(name, DIST));
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
-    throw new Error('The yt-dlp wheel is missing. Run `pnpm build` in packages/yt-dlp-wasm.');
+    throw new Error(`dist/${name} is missing. Run \`pnpm build\` in packages/yt-dlp-wasm.`);
   }
+}
+
+async function startFromSnapshot(options) {
+  const [{ loadPyodide }, { default: createModule }, archive] = await Promise.all([
+    import('pyodide'),
+    import('pyodide/pyodide.asm.mjs'),
+    readDist('snapshot.bin').then(promisify(zlib.gunzip)),
+  ]);
+  return loadSnapshot({ archive, loadPyodide, createModule, ...options });
+}
+
+async function startFromWheel(options) {
+  const { loadPyodide } = await import('pyodide');
+  const py = await loadPyodide(options);
+  const { wheel } = JSON.parse(await readDist('wheel.json'));
+  py.FS.mkdirTree(WHEEL_MOUNT);
+  py.mountNodeFS(WHEEL_MOUNT, fileURLToPath(DIST));
+  await installYtDlp(py, `emfs:${WHEEL_MOUNT}/${wheel}`);
+  return py;
 }
 
 const isInside = (dir, parent) => dir === parent || dir.startsWith(parent + path.sep);
@@ -42,9 +65,7 @@ export async function createYtDlp(options = {}) {
   assertJspi();
   const { corsProxy, corsProxyKey, cookies, pyodideIndexURL, onLog, env = {} } = options;
   assertCookies(cookies);
-  const { loadPyodide } = await import('pyodide');
-  const py = await loadPyodide({
-    ...(pyodideIndexURL && { indexURL: pyodideIndexURL }),
+  const pyodideOptions = {
     ...(onLog && {
       stdout: (line) => onLog(line, 'stdout'),
       stderr: (line) => onLog(line, 'stderr'),
@@ -54,15 +75,15 @@ export async function createYtDlp(options = {}) {
       ...(corsProxy && { YTDLP_CORS_PROXY: corsProxy }),
       ...(corsProxyKey && { YTDLP_CORS_PROXY_KEY: corsProxyKey }),
     },
-  });
+  };
+  // A snapshot works only with the Pyodide build that made it
+  const py = pyodideIndexURL
+    ? await startFromWheel({ ...pyodideOptions, indexURL: pyodideIndexURL })
+    : await startFromSnapshot(pyodideOptions);
 
-  const wheel = await wheelName();
-  py.FS.mkdirTree(WHEEL_MOUNT);
-  py.mountNodeFS(WHEEL_MOUNT, fileURLToPath(DIST));
   let host;
   const engine = await createEngine({
     py,
-    wheel: `emfs:${WHEEL_MOUNT}/${wheel}`,
     createHost: (hostOptions) => (host = createHost(hostOptions)),
     cookies,
   });

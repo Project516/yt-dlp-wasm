@@ -1,11 +1,9 @@
 import { createYtDlp } from '@project516/yt-dlp-wasm';
+import snapshotURL from '../../../packages/yt-dlp-wasm/dist/snapshot.bin?url';
 import './style.css';
 import { explain } from './explain.js';
 import { formatBytes, formatDuration, formatEta } from './format.js';
 import { retryFlagged } from './retry.js';
-
-const wheels = import.meta.glob('../../../packages/yt-dlp-wasm/dist/*.whl', { query: '?url', import: 'default', eager: true });
-const [wheelURL] = Object.values(wheels);
 
 const DEMO_PROXY = import.meta.env.VITE_DEMO_PROXY_URL || 'https://yt-dlp-wasm-proxy-demo.ytdlp-wasm-demo.workers.dev';
 const STORAGE_KEY = 'yt-dlp-wasm-demo';
@@ -176,7 +174,7 @@ function getYtDlp(proxy) {
   if (instance?.key === key) return instance.promise;
   dropInstance();
   const entry = { key, ytdlp: null };
-  entry.promise = createYtDlp({ ...proxy, cookies: cookies.text || undefined, wheelURL, onLog }).then((ytdlp) => {
+  entry.promise = createYtDlp({ ...proxy, cookies: cookies.text || undefined, snapshotURL, onLog }).then((ytdlp) => {
     if (instance !== entry) {
       ytdlp.terminate();
       throw SUPERSEDED;
