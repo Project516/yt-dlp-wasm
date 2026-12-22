@@ -10,7 +10,7 @@ const absolute = (url) => (url === undefined ? undefined : new URL(url, globalTh
 
 export async function createYtDlp(options = {}) {
   assertJspi();
-  const { onLog, pyodideIndexURL, ffmpegCoreURL, wheelURL, ...rest } = options;
+  const { onLog, pyodideIndexURL, ffmpegCoreURL, snapshotURL, wheelURL, ...rest } = options;
   assertCookies(rest.cookies);
   const worker = new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module' });
   const pending = new Map();
@@ -56,6 +56,7 @@ export async function createYtDlp(options = {}) {
         ...rest,
         pyodideIndexURL: absolute(pyodideIndexURL),
         ffmpegCoreURL: absolute(ffmpegCoreURL),
+        snapshotURL: absolute(snapshotURL),
         wheelURL: absolute(wheelURL),
       },
     });

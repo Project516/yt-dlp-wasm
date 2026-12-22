@@ -4,6 +4,7 @@ import { installYtDlp } from './dependencies.mjs';
 import { createEngine } from './engine.mjs';
 import { createHost } from './host-browser.mjs';
 import { mimeTypeOf } from './mime.mjs';
+import { loadSnapshot } from './snapshot.mjs';
 import { PYODIDE_VERSION } from './versions.mjs';
 
 const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
@@ -12,10 +13,9 @@ const DEFAULT_CWD = '/home/pyodide';
 let engine;
 let nextDir = 0;
 
-async function init({ corsProxy, corsProxyKey, cookies, pyodideIndexURL = PYODIDE_INDEX_URL, ffmpegCoreURL, wheelURL, env = {} }) {
+async function init({ corsProxy, corsProxyKey, cookies, pyodideIndexURL = PYODIDE_INDEX_URL, ffmpegCoreURL, snapshotURL, wheelURL, env = {} }) {
   const indexURL = pyodideIndexURL.endsWith('/') ? pyodideIndexURL : `${pyodideIndexURL}/`;
-  const { loadPyodide } = await import(`${indexURL}pyodide.mjs`);
-  const py = await loadPyodide({
+  const options = {
     indexURL,
     stdout: (line) => postMessage({ type: 'log', line, stream: 'stdout' }),
     stderr: (line) => postMessage({ type: 'log', line, stream: 'stderr' }),
@@ -24,8 +24,20 @@ async function init({ corsProxy, corsProxyKey, cookies, pyodideIndexURL = PYODID
       ...(corsProxy && { YTDLP_CORS_PROXY: corsProxy }),
       ...(corsProxyKey && { YTDLP_CORS_PROXY_KEY: corsProxyKey }),
     },
-  });
-  await installYtDlp(py, wheelURL ?? await defaultWheelURL());
+  };
+  // A snapshot works only with the Pyodide build that made it
+  const { loadPyodide, version } = await import(`${indexURL}pyodide.mjs`);
+  let py;
+  if (!wheelURL && version === PYODIDE_VERSION) {
+    const [{ default: createModule }, archive] = await Promise.all([
+      import(`${indexURL}pyodide.asm.mjs`),
+      fetchSnapshot(snapshotURL ?? new URL('../dist/snapshot.bin.gz', import.meta.url)),
+    ]);
+    py = await loadSnapshot({ archive, loadPyodide, createModule, ...options });
+  } else {
+    py = await loadPyodide(options);
+    await installYtDlp(py, wheelURL ?? await defaultWheelURL());
+  }
   engine = await createEngine({
     py,
     createHost: ({ FS }) => createHost({ FS, coreUrl: ffmpegCoreURL }),
@@ -33,11 +45,20 @@ async function init({ corsProxy, corsProxyKey, cookies, pyodideIndexURL = PYODID
   });
 }
 
+async function fetchDist(url, option) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Could not load ${url} (${response.status}). Serve the package's dist/ folder or pass ${option}.`);
+  return response;
+}
+
+async function fetchSnapshot(url) {
+  const { body } = await fetchDist(url, 'snapshotURL');
+  return new Uint8Array(await new Response(body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+}
+
 async function defaultWheelURL() {
   const manifest = new URL('../dist/wheel.json', import.meta.url);
-  const response = await fetch(manifest);
-  if (!response.ok) throw new Error(`Could not load ${manifest} (${response.status}). Serve the package's dist/ folder or pass wheelURL.`);
-  return new URL((await response.json()).wheel, manifest).href;
+  return new URL((await (await fetchDist(manifest, 'wheelURL')).json()).wheel, manifest).href;
 }
 
 function listFiles(FS, dir) {
