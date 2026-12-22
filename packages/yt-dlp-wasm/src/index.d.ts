@@ -12,12 +12,14 @@ export interface YtDlpOptions {
   cookies?: string;
   /**
    * Where Pyodide loads from. Defaults to jsDelivr in browsers and to the npm package in Node.js.
-   * Setting it in Node.js makes the start slower, because the saved start state fits only the npm package.
+   * The start is slower if it is another version, because the snapshot fits only the default one.
    */
   pyodideIndexURL?: string;
   /** Browser only. Where the ffmpeg.wasm core loads from. Defaults to jsDelivr. */
   ffmpegCoreURL?: string;
-  /** Browser only. The yt-dlp wheel. Defaults to the package's dist/ folder next to this module. */
+  /** Browser only. The snapshot to start from. Defaults to the package's dist/ folder next to this module. */
+  snapshotURL?: string;
+  /** Browser only. A yt-dlp wheel to install instead of starting from the snapshot, which is slower. */
   wheelURL?: string;
   /** Environment variables for Python. */
   env?: Record<string, string>;

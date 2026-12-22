@@ -39,9 +39,10 @@ await ytdlp.close();
 
 - `corsProxy`, `corsProxyKey`: URL and access key of a CORS proxy.
 - `cookies`: the text of a Netscape `cookies.txt` file. `extractInfo` and `download` use it as `cookiefile` unless their options set one. `run` adds `--cookies` unless the arguments have `--cookies` or `--no-cookies`. The file stays in Pyodide's memory and is never written to disk. In a browser the cookies go through your CORS proxy, and whoever runs it can see them, so use cookies only with a proxy you trust.
-- `pyodideIndexURL`: where Pyodide loads from. The default is jsDelivr in browsers and the installed `pyodide` package in Node.js. Setting it in Node.js makes the start several times slower.
+- `pyodideIndexURL`: where Pyodide loads from. The default is jsDelivr in browsers and the installed `pyodide` package in Node.js. Another version of Pyodide makes the start several times slower.
 - `ffmpegCoreURL`: where the ffmpeg.wasm core loads from in browsers. The default is `@project516/ffmpeg-wasm-core-jspi` on jsDelivr. The directory must hold its `ffmpeg-core.js` and `ffmpeg-core.wasm` from `dist/esm`.
-- `wheelURL`: the yt-dlp wheel in browsers. The default is the package's `dist/` folder next to the module, so a bundler has to serve that folder or you pass this.
+- `snapshotURL`: the snapshot that yt-dlp starts from in browsers. The default is `dist/snapshot.bin.gz` in the package, next to the module, so a bundler has to serve that folder or you pass this. Serve it without a `Content-Encoding` header.
+- `wheelURL`: a yt-dlp wheel to install in browsers instead of starting from the snapshot. This is a smaller download but a slower start.
 - `env`: environment variables for Python.
 - `onLog(line, stream)`: receives each line yt-dlp writes to stdout or stderr.
 
