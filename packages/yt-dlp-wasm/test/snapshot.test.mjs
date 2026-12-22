@@ -14,17 +14,19 @@ const start = (env) => loadSnapshot({ archive, loadPyodide, createModule, env })
 const python = async (py, code) => JSON.parse(await py.runPythonAsync(`import json\n${code}`));
 
 test('a start from the snapshot does not repeat state from the build', async () => {
-  const first = await start({ TZ: 'Asia/Tokyo', ONLY_FIRST: 'yes' });
+  process.env.TZ = 'Asia/Tokyo';
+  const first = await start({ ONLY_FIRST: 'yes' });
   const second = await start();
   const state = `
-import os, random, sys
+import os, random, sys, time
 from yt_dlp.globals import LAZY_EXTRACTORS, all_plugins_loaded
 json.dumps({
-    'random': random.random(), 'env': os.environ.get('ONLY_FIRST'), 'noPlugins': os.environ.get('YTDLP_NO_PLUGINS'),
+    'random': random.random(), 'zone': time.strftime('%z %Z', time.localtime()), 'env': os.environ.get('ONLY_FIRST'), 'noPlugins': os.environ.get('YTDLP_NO_PLUGINS'),
     'imported': 'yt_dlp.YoutubeDL' in sys.modules, 'lazy': LAZY_EXTRACTORS.value, 'pluginsLoaded': all_plugins_loaded.value,
 })`;
   const [a, b] = [await python(first, state), await python(second, state)];
   assert.notEqual(a.random, b.random);
+  assert.equal(a.zone, '+0900 UTC+0900');
   assert.equal(a.env, 'yes');
   assert.equal(b.env, null);
   for (const { imported, lazy, pluginsLoaded, noPlugins } of [a, b]) {

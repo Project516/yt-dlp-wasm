@@ -6,11 +6,10 @@ const HEADER_ALIGNMENT = 16;
 
 // The memory still holds what these had when the snapshot was built
 const REFRESH = `
-import json, os, random, time
+import json, os, random
 from yt_dlp.utils.networking import random_user_agent, std_headers
 os.environ.update(json.loads(_snapshot_env))
 del _snapshot_env
-time.tzset()
 random.seed()
 std_headers['User-Agent'] = random_user_agent()
 `;
@@ -72,5 +71,6 @@ export async function loadSnapshot({ archive, loadPyodide, createModule, env = {
   writeFiles(py.FS, files);
   py.globals.set('_snapshot_env', JSON.stringify(env));
   py.runPython(REFRESH);
+  py._module._tzset();
   return py;
 }
