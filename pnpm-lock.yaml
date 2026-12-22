@@ -188,8 +188,8 @@ importers:
   packages/yt-dlp-wasm:
     dependencies:
       '@project516/ffmpeg-wasm-core-jspi':
-        specifier: 0.20.0
-        version: 0.20.0
+        specifier: 0.21.0
+        version: 0.21.0
       pyodide:
         specifier: 314.0.8
         version: 314.0.8
@@ -763,8 +763,8 @@ packages:
   '@poppinss/exception@1.2.3':
     resolution: {integrity: sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw==}
 
-  '@project516/ffmpeg-wasm-core-jspi@0.20.0':
-    resolution: {integrity: sha512-SBh4CZ3HIAqWYysv/9qymkVej7lkJqYqPhzp1kC/NPf18HzuTxmpd9xzxTFSARpWE5RX8NHRGJ2gKHJnHA/M8w==}
+  '@project516/ffmpeg-wasm-core-jspi@0.21.0':
+    resolution: {integrity: sha512-onIPYuds/wvKOX6A2xAR/TQg7G9S6+/KdbYGTfshU0hQo/B1hFEOukAUN2qRRdwPgmlAzQjrRA0Iwwzn93jS9g==}
     engines: {node: '>=24'}
 
   '@rolldown/binding-android-arm-eabi@1.4.0':
@@ -1666,7 +1666,7 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
-  '@project516/ffmpeg-wasm-core-jspi@0.20.0': {}
+  '@project516/ffmpeg-wasm-core-jspi@0.21.0': {}
 
   '@rolldown/binding-android-arm-eabi@1.4.0':
     optional: true
