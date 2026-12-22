@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import pathlib
 import sys
 
@@ -42,9 +43,11 @@ class HostJCP(EJSBaseJCP, BuiltinIEContentProvider):
         if not self.ie.cache.enabled:
             return
         directory = pathlib.Path(self.ie.cache._get_cache_fn(self._CACHE_SECTION, 'player', 'json')).parent
-        players = sorted(directory.glob('player,*'), key=lambda path: path.stat().st_mtime, reverse=True)
-        for path in players[self._MAX_CACHED_PLAYERS:]:
-            path.unlink()
+        # Another process may share the directory and remove the same files
+        with contextlib.suppress(OSError):
+            players = sorted(directory.glob('player,*'), key=lambda path: path.stat().st_mtime, reverse=True)
+            for path in players[self._MAX_CACHED_PLAYERS:]:
+                path.unlink()
 
     def _run_js_runtime(self, stdin: str, /) -> str:
         from pyodide.ffi import JsException, run_sync
