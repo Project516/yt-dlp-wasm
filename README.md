@@ -83,7 +83,7 @@ Where the platform cannot do what yt-dlp does, yt-dlp-wasm behaves differently:
 - In the browser, requests go through the CORS proxy, so sites see the proxy's IP address. Some sites challenge datacenter addresses.
 - There is no impersonation, because `curl_cffi` is not available.
 - There is no proxy support, no client certificate support, and no websocket support.
-- There are no threads, so fragments that yt-dlp downloads concurrently are downloaded one at a time.
+- There are no threads. `-N` still downloads fragments at the same time, but the few downloaders that need a background thread, such as the one for Niconico live streams, do not work.
 - ffmpeg can't open network inputs, so the ffmpeg downloader is unavailable. yt-dlp's own HLS and DASH downloaders are used instead.
 - In the browser, downloads stay in memory, and `--cookies-from-browser` can't read the browser's cookies.
 
