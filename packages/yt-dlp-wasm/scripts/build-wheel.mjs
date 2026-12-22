@@ -23,7 +23,7 @@ fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist);
 
 // Upstream's PyPI wheel has this module too. Without it, every start imports all the extractors.
-const hadLazyExtractors = fs.existsSync(lazyExtractors);
+const previous = fs.existsSync(lazyExtractors) && fs.readFileSync(lazyExtractors);
 let built = false;
 try {
   const script = 'devscripts/make_lazy_extractors.py';
@@ -37,7 +37,8 @@ try {
   ]);
 } finally {
   // Left in the source tree, it would go stale and shadow edits to the extractors
-  if (!hadLazyExtractors) fs.rmSync(lazyExtractors, { force: true });
+  if (previous) fs.writeFileSync(lazyExtractors, previous);
+  else fs.rmSync(lazyExtractors, { force: true });
 }
 if (!built) {
   console.error('Building the wheel needs `uv`, or `python3` with the `build` package.');
