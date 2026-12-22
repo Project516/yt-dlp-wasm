@@ -7,12 +7,13 @@ import os from 'node:os';
 import path from 'node:path';
 import { createYtDlp } from '../src/node.mjs';
 
-let cacheDir = path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'yt-dlp-wasm');
+let cacheDir;
 try {
-  fs.mkdirSync(cacheDir, { recursive: true });
+  const dir = path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'yt-dlp-wasm');
+  fs.mkdirSync(dir, { recursive: true });
+  cacheDir = dir;
 } catch {
-  // A read-only home directory. The cache stays in memory.
-  cacheDir = undefined;
+  // The user has no home directory or cannot write to it. The cache stays in memory.
 }
 
 const ytdlp = await createYtDlp({ env: { ...process.env }, cacheDir });
