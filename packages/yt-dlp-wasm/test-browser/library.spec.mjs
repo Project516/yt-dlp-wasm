@@ -139,6 +139,16 @@ test.describe('a media host without CORS, through the proxy', () => {
   });
 });
 
+test('wheelURL starts from the wheel', async ({ browser }) => {
+  const site = await startSiteServer();
+  const { wheel } = JSON.parse(fs.readFileSync(path.join(PACKAGE_ROOT, 'dist/wheel.json'), 'utf8'));
+  const page = await openPage(browser, site, { wheelURL: `/dist/${wheel}` });
+  expect(await page.evaluate(() => window.ytdlp.run(['--version']))).toBe(0);
+  await page.evaluate(() => window.ytdlp.close());
+  await page.close();
+  await site.close();
+});
+
 test('createYtDlp names the supported browsers when JSPI is missing', async ({ browser }) => {
   const site = await startSiteServer();
   const page = await browser.newPage();
