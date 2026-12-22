@@ -1,8 +1,14 @@
 from __future__ import annotations
 
 import bisect
+import sys
 import threading
 import time
+
+if sys.platform == 'emscripten':
+    from ._wasm import get_ident
+else:
+    from threading import get_ident
 
 
 class ProgressCalculator:
@@ -44,7 +50,7 @@ class ProgressCalculator:
             self._total = value
 
     def thread_reset(self):
-        current_thread = threading.get_ident()
+        current_thread = get_ident()
         with self._lock:
             self._thread_sizes[current_thread] = 0
 
@@ -52,7 +58,7 @@ class ProgressCalculator:
         if not size:
             return
 
-        current_thread = threading.get_ident()
+        current_thread = get_ident()
 
         with self._lock:
             last_size = self._thread_sizes.get(current_thread, 0)

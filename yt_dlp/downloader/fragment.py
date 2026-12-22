@@ -1,9 +1,9 @@
-import concurrent.futures
 import contextlib
 import json
 import math
 import os
 import struct
+import sys
 import time
 
 from .common import FileDownloader
@@ -14,6 +14,11 @@ from ..networking.exceptions import HTTPError, IncompleteRead
 from ..utils import DownloadError, RetryManager, traverse_obj
 from ..utils.networking import HTTPHeaderDict
 from ..utils.progress import ProgressCalculator
+
+if sys.platform == 'emscripten':
+    from ..utils._wasm import TaskPoolExecutor as ThreadPoolExecutor
+else:
+    from concurrent.futures import ThreadPoolExecutor
 
 
 class HttpQuietDownloader(HttpFD):
@@ -385,7 +390,7 @@ class FragmentFD(FileDownloader):
             return self.download_and_append_fragments(
                 ctx, fragments, info_dict, **kwargs, tpe=tpe, interrupt_trigger=interrupt_trigger)
 
-        class FTPE(concurrent.futures.ThreadPoolExecutor):
+        class FTPE(ThreadPoolExecutor):
             # has to stop this or it's going to wait on the worker thread itself
             def __exit__(self, exc_type, exc_val, exc_tb):
                 pass
@@ -491,7 +496,7 @@ class FragmentFD(FileDownloader):
                 download_fragment(fragment, ctx_copy)
                 return fragment, fragment['frag_index'], ctx_copy.get('fragment_filename_sanitized')
 
-            with tpe or concurrent.futures.ThreadPoolExecutor(max_workers) as pool:
+            with tpe or ThreadPoolExecutor(max_workers) as pool:
                 try:
                     for fragment, frag_index, frag_filename in pool.map(_download_fragment, fragments):
                         ctx.update({

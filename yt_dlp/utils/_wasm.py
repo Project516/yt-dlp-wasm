@@ -1,9 +1,13 @@
-"""Subprocess stand-in for emscripten, where processes can't be spawned.
+"""Stand-ins for subprocesses and threads on emscripten, which has neither.
 
 Programs are Python callables registered by name:
     program(args, stdin: bytes, cwd, env) -> (stdout: bytes, stderr: bytes, returncode)
 """
+import asyncio
+import collections
+import concurrent.futures
 import errno
+import functools
 import io
 import os
 import subprocess
@@ -114,3 +118,73 @@ class HostPopen:
 
     def kill(self):
         pass
+
+
+class _TaskFuture(concurrent.futures.Future):
+    def _wait(self, timeout=None):
+        from pyodide.ffi import run_sync
+
+        if self.done():
+            return
+        waiter = asyncio.get_running_loop().create_future()
+        self.add_done_callback(lambda _: waiter.done() or waiter.set_result(None))
+        run_sync(asyncio.wait_for(waiter, timeout))
+
+    def result(self, timeout=None):
+        self._wait(timeout)
+        return super().result(0)
+
+    def exception(self, timeout=None):
+        self._wait(timeout)
+        return super().exception(0)
+
+
+class TaskPoolExecutor(concurrent.futures.Executor):
+    """The subset of `ThreadPoolExecutor` yt-dlp uses, on asyncio tasks. Another task
+    runs only while one waits in `run_sync`, so this overlaps requests, not Python code."""
+
+    def __init__(self, max_workers):
+        self._max_workers = max_workers
+        self._queue = collections.deque()
+        self._futures = set()
+        self._workers = set()
+        self._shutdown = False
+
+    def submit(self, fn, /, *args, **kwargs):
+        if self._shutdown:
+            raise RuntimeError('cannot schedule new futures after shutdown')
+        future = _TaskFuture()
+        self._futures.add(future)
+        future.add_done_callback(self._futures.discard)
+        self._queue.append((future, functools.partial(fn, *args, **kwargs)))
+        if len(self._workers) < self._max_workers:
+            self._workers.add(asyncio.ensure_future(self._work()))
+        return future
+
+    async def _work(self):
+        while self._queue:
+            future, fn = self._queue.popleft()
+            if not future.set_running_or_notify_cancel():
+                continue
+            try:
+                result = fn()
+            except BaseException as e:
+                future.set_exception(e)
+            else:
+                future.set_result(result)
+        # Before the task ends, so `submit` never counts on a worker that has left the loop
+        self._workers.discard(asyncio.current_task())
+
+    def shutdown(self, wait=True, *, cancel_futures=False):
+        self._shutdown = True
+        if cancel_futures:
+            for future in tuple(self._futures):
+                future.cancel()
+        if wait:
+            for future in tuple(self._futures):
+                future._wait()
+
+
+def get_ident():
+    """`threading.get_ident`, but different for each worker of a `TaskPoolExecutor`"""
+    return id(asyncio.current_task())
