@@ -5,6 +5,7 @@ import sys
 if sys.platform != 'emscripten':
     raise ImportError('The fetch request handler is only available on emscripten')
 
+import functools
 import io
 import json
 import os
@@ -31,7 +32,7 @@ from .exceptions import (
 from ..utils import int_or_none
 from ..utils.networking import normalize_url
 
-_JS = run_js('''({
+_JS_SOURCE = '''({
     isNode: typeof process !== 'undefined' && !!process.versions?.node,
     async fetch(url, init, timeout) {
         const controller = new AbortController();
@@ -69,7 +70,14 @@ _JS = run_js('''({
     cancel(reader) {
         reader.cancel().catch(() => {});
     },
-})''')
+})'''
+
+
+@functools.cache
+def _js():
+    # Not created at import, because a memory snapshot cannot hold JS objects
+    return run_js(_JS_SOURCE)
+
 
 _PROXY_ENV = 'YTDLP_CORS_PROXY'
 _PROXY_KEY_ENV = 'YTDLP_CORS_PROXY_KEY'
@@ -177,7 +185,7 @@ class FetchBody(io.RawIOBase):
     def _read_chunk(self):
         _check_can_run_sync()
         try:
-            chunk = run_sync(_JS.read(self._reader, self._controller, self._timeout))
+            chunk = run_sync(_js().read(self._reader, self._controller, self._timeout))
         except JsException as e:
             self.eof = True
             if self._is_incomplete() and e.name != 'TimeoutError':
@@ -222,7 +230,7 @@ class FetchBody(io.RawIOBase):
 
     def close(self):
         if not self.closed and not self.eof and self._reader is not None:
-            _JS.cancel(self._reader)
+            _js().cancel(self._reader)
         self._pending = []
         super().close()
 
@@ -280,7 +288,7 @@ class FetchRH(RequestHandler):
         if proxy and urllib.parse.urlparse(proxy).scheme not in ('http', 'https'):
             raise RequestError(f'{_PROXY_ENV} must be an http or https URL, not {proxy!r}')
         # Browsers return opaque responses for manual redirects. A proxy reports them as data.
-        follow_in_python = _JS.isNode or bool(proxy)
+        follow_in_python = _js().isNode or bool(proxy)
         origin_req_host = urllib.request.Request(url).origin_req_host
 
         visited = {}
@@ -345,7 +353,7 @@ class FetchRH(RequestHandler):
             init['body'] = data
 
         try:
-            res = run_sync(_JS.fetch(fetch_url, to_js(init, dict_converter=js.Object.fromEntries), int(timeout * 1000)))
+            res = run_sync(_js().fetch(fetch_url, to_js(init, dict_converter=js.Object.fromEntries), int(timeout * 1000)))
         except JsException as e:
             if getattr(e, 'invalidRequest', False):
                 raise RequestError(_js_error_message(e), cause=e) from e

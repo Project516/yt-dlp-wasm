@@ -1,17 +1,13 @@
 // Runs the library's Python API on a Pyodide instance. Shared by the Node.js
 // entry and the browser worker.
 import { COOKIES_PATH } from './cookies.mjs';
-import { installDependencies } from './dependencies.mjs';
 import { YtDlpError } from './errors.mjs';
 import { PYTHON_API } from './python-api.mjs';
 
-// `wheel` is a URL micropip can install: http(s) in browsers, emfs: in Node.js.
+// `py` has yt-dlp installed.
 // `createHost` builds the `yt_dlp_host` module for the platform.
 // `cookies` is the text of a cookies.txt file that every call uses by default.
-export async function createEngine({ py, wheel, createHost, cookies }) {
-  await installDependencies(py);
-  await py.pyimport('micropip').install(wheel);
-
+export async function createEngine({ py, createHost, cookies }) {
   const hasCookies = Boolean(cookies);
   if (hasCookies) {
     py.FS.mkdirTree(COOKIES_PATH.slice(0, COOKIES_PATH.lastIndexOf('/')));

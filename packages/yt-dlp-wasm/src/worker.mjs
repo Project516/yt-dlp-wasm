@@ -1,5 +1,6 @@
 // The browser worker. Pyodide runs here so the page stays responsive.
 // browser.mjs starts it and talks to it over postMessage.
+import { installYtDlp } from './dependencies.mjs';
 import { createEngine } from './engine.mjs';
 import { createHost } from './host-browser.mjs';
 import { mimeTypeOf } from './mime.mjs';
@@ -24,10 +25,9 @@ async function init({ corsProxy, corsProxyKey, cookies, pyodideIndexURL = PYODID
       ...(corsProxyKey && { YTDLP_CORS_PROXY_KEY: corsProxyKey }),
     },
   });
-  const wheel = wheelURL ?? await defaultWheelURL();
+  await installYtDlp(py, wheelURL ?? await defaultWheelURL());
   engine = await createEngine({
     py,
-    wheel,
     createHost: ({ FS }) => createHost({ FS, coreUrl: ffmpegCoreURL }),
     cookies,
   });

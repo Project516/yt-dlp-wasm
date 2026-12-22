@@ -10,7 +10,10 @@ export interface YtDlpOptions {
    * An empty string means no cookies.
    */
   cookies?: string;
-  /** Where Pyodide loads from. Defaults to jsDelivr in browsers and to the npm package in Node.js. */
+  /**
+   * Where Pyodide loads from. Defaults to jsDelivr in browsers and to the npm package in Node.js.
+   * Setting it in Node.js makes the start slower, because the saved start state fits only the npm package.
+   */
   pyodideIndexURL?: string;
   /** Browser only. Where the ffmpeg.wasm core loads from. Defaults to jsDelivr. */
   ffmpegCoreURL?: string;

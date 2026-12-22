@@ -18,3 +18,9 @@ export async function installDependencies(py, { locked = [], pypi = [] } = {}) {
     }
   }
 }
+
+// `wheel` is a URL micropip can install: http(s) in browsers, emfs: in Node.js.
+export async function installYtDlp(py, wheel) {
+  await installDependencies(py);
+  await py.pyimport('micropip').install(wheel);
+}
