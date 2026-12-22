@@ -60,6 +60,7 @@ Most code changes need no doc change. Agents can read the code.
 | --- | --- |
 | Terms | [00_glossary.md](docs/internals/00_glossary.md) |
 | Tests under Pyodide | [01_testing.md](docs/internals/01_testing.md) |
+| Snapshot start, code that runs at import | [02_snapshot.md](docs/internals/02_snapshot.md) |
 | Upstream sync, release, deploys | [00_sync-and-release.md](docs/operations/00_sync-and-release.md) |
 | Review bot, CodeRabbit, Dependabot | [01_review.md](docs/operations/01_review.md) |
 | CORS proxy setup and settings | [packages/cors-proxy/README.md](packages/cors-proxy/README.md) |

@@ -1,0 +1,12 @@
+# Snapshot start
+
+Installing the Python packages and importing yt-dlp takes most of a start. In Node.js the library skips both. `pnpm build` runs them once, saves Pyodide's memory and the installed files in `dist/snapshot.bin.gz`, and each start loads that file.
+
+`_makeSnapshot` and `_loadSnapshot` are private Pyodide options. That is acceptable because `pyodide` is pinned to an exact version and the library tests start from the snapshot. A snapshot loads only into the Pyodide build that made it, so `pyodideIndexURL` uses the regular start from the wheel, and so do browsers.
+
+## Rules for code that runs at import
+
+- A snapshot cannot hold JS objects. Fork code must not create one at import. `pnpm build` fails with "Unexpected hiwire entry" or a serializer error when something does.
+- A snapshot cannot hold compiled extension modules. `scripts/prepare-snapshot.py` puts stand-ins in place of the native crypto package, and the real modules load on first use.
+- Anything yt-dlp chooses at import is the same for every user of a release. `REFRESH` in `src/snapshot.mjs` chooses it again: the random seed, the default User-Agent, the environment and the time zone. After an upstream sync that adds such a value, add it there.
+- Environment variables that Python or yt-dlp reads only at import, such as `YTDLP_NO_LAZY_EXTRACTORS`, have no effect.

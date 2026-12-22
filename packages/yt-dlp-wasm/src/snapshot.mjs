@@ -14,6 +14,12 @@ random.seed()
 std_headers['User-Agent'] = random_user_agent()
 `;
 
+// C's tzset() works once, and that was during the build. This is the call it makes.
+function refreshTimeZone({ HEAPU32, __tzset_js, _timezone, _daylight, _tzname }) {
+  const names = _tzname / 4;
+  __tzset_js(_timezone, _daylight, HEAPU32[names], HEAPU32[names + 1]);
+}
+
 export function writeFiles(FS, files) {
   const dirs = new Set();
   for (const [path, contents] of files) {
@@ -71,6 +77,6 @@ export async function loadSnapshot({ archive, loadPyodide, createModule, env = {
   writeFiles(py.FS, files);
   py.globals.set('_snapshot_env', JSON.stringify(env));
   py.runPython(REFRESH);
-  py._module._tzset();
+  refreshTimeZone(py._module);
   return py;
 }
