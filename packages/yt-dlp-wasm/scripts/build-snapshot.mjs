@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { loadPyodide } from 'pyodide';
 import { installYtDlp } from '../src/dependencies.mjs';
+import { createHost } from '../src/host-node.mjs';
 import { packSnapshot, writeFiles } from '../src/snapshot.mjs';
 
 const DIST = new URL('../dist/', import.meta.url);
@@ -41,8 +42,17 @@ installed.mountNodeFS('/dist', fileURLToPath(DIST));
 await installYtDlp(installed, `emfs:/dist/${wheel}`);
 const files = readTree(installed.FS, installed.runPython('import site; site.getsitepackages()[0]'));
 
+const { run_ffmpeg: runFfmpeg } = createHost({ FS: installed.FS });
+const versions = {};
+for (const program of ['ffmpeg', 'ffprobe']) {
+  const { stdout, stderr, code } = await runFfmpeg(program, ['-bsfs'], '/', new Uint8Array());
+  if (code) throw new Error(`${program} -bsfs failed: ${Buffer.from(stderr)}`);
+  versions[program] = Buffer.concat([stdout, stderr]).toString();
+}
+
 const py = await loadPyodide({ _makeSnapshot: true });
 writeFiles(py.FS, files);
+py.FS.writeFile('/tmp/ffmpeg-versions.json', JSON.stringify(versions));
 py.runPython(fs.readFileSync(new URL('prepare-snapshot.py', import.meta.url), 'utf8'));
 clearFreeMemory(py._module);
 const archive = zlib.gzipSync(packSnapshot(py.makeMemorySnapshot(), files), { level: 9 });

@@ -9,4 +9,5 @@ Installing the Python packages and importing yt-dlp takes most of a start. In No
 - A snapshot cannot hold JS objects. Fork code must not create one at import. `pnpm build` fails with "Unexpected hiwire entry" or a serializer error when something does.
 - A snapshot cannot hold compiled extension modules. `scripts/prepare-snapshot.py` puts stand-ins in place of the native crypto package, and the real modules load on first use.
 - Anything yt-dlp chooses at import is the same for every user of a release. `REFRESH` in `src/snapshot.mjs` chooses it again: the random seed, the default User-Agent, the environment and the time zone. After an upstream sync that adds such a value, add it there.
+- The snapshot also holds the version and features of the pinned ffmpeg.wasm core. A different core from `ffmpegCoreURL` is still reported as the pinned one.
 - Environment variables that Python or yt-dlp reads only at import, such as `YTDLP_NO_LAZY_EXTRACTORS`, have no effect.

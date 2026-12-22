@@ -6,6 +6,7 @@ import gc
 import importlib
 import importlib.machinery
 import importlib.metadata
+import json
 import os
 import sys
 import types
@@ -50,6 +51,16 @@ sys.modules['brotli'] = None
 
 import yt_dlp
 from yt_dlp.globals import all_plugins_loaded
+from yt_dlp.postprocessor import ffmpeg
+
+# yt-dlp asks ffmpeg for its version whenever it picks a format. Without the answer in its cache,
+# that loads the whole ffmpeg.wasm core, even to read the info of a video.
+with open('/tmp/ffmpeg-versions.json') as f:
+    versions = json.load(f)
+os.remove('/tmp/ffmpeg-versions.json')
+get_output, ffmpeg._get_exe_version_output = ffmpeg._get_exe_version_output, lambda path, args: versions[path]
+assert all(ffmpeg.FFmpegPostProcessor.get_versions().values())
+ffmpeg._get_exe_version_output = get_output
 
 os.environ['YTDLP_NO_PLUGINS'] = '1'
 with yt_dlp.YoutubeDL({'quiet': True}) as ydl:

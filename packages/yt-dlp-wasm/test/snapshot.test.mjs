@@ -50,6 +50,16 @@ json.dumps([before, plain.hex(), 'Crypto.Cipher._raw_cbc' in sys.modules or 'Cry
   assert.deepEqual(result, [false, '6bc1bee22e409f96e93d7e117393172a', true, 16]);
 });
 
+test('picking a format does not load ffmpeg', async () => {
+  const py = await start();
+  py.registerJsModule('yt_dlp_host', { run_ffmpeg: () => { throw new Error('ffmpeg was loaded'); } });
+  const result = await python(py, `
+from yt_dlp.postprocessor import FFmpegMergerPP
+merger = FFmpegMergerPP()
+json.dumps([merger.available, merger.probe_available, merger.can_merge(), merger._features['setts']])`);
+  assert.deepEqual(result, [true, true, true, true]);
+});
+
 test('another Pyodide starts from the wheel', async () => {
   const pyodideIndexURL = path.dirname(fileURLToPath(import.meta.resolve('pyodide')));
   const logs = [];
