@@ -20,15 +20,14 @@ function readTree(FS, dir) {
 
 // Freed memory keeps its old contents, which would take up about a fifth of the compressed snapshot
 function clearFreeMemory(module) {
-  const MAX_BLOCK = 1 << 20;
-  const top = module._malloc(MAX_BLOCK);
-  const blocks = [top];
-  for (let size = MAX_BLOCK; size >= 32; size /= 2) {
+  const end = module._sbrk(0);
+  const blocks = [];
+  for (let size = 1 << 20; size >= 32; size /= 2) {
     for (;;) {
       const block = module._malloc(size);
       blocks.push(block);
-      // Memory above this was never used
-      if (!block || block > top) break;
+      // Memory past the old end was never used
+      if (!block || block >= end) break;
       module.HEAPU8.fill(0, block, block + size);
     }
   }
