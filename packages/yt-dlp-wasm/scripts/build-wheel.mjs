@@ -9,21 +9,36 @@ import { PINS, REQUIREMENTS, generatePins } from './update-pins.mjs';
 const packageDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const repoRoot = path.resolve(packageDir, '../..');
 const dist = path.join(packageDir, 'dist');
+const lazyExtractors = path.join(repoRoot, 'yt_dlp/extractor/lazy_extractors.py');
+
+// Runs the first command that works
+const runFirst = (commands) => commands.some(([command, args]) => {
+  const result = spawnSync(command, args, { cwd: repoRoot, stdio: 'inherit' });
+  return !result.error && result.status === 0;
+});
 
 fs.writeFileSync(PINS, generatePins(fs.readFileSync(REQUIREMENTS, 'utf8')));
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist);
 
-// Prefer uv, which fetches the build backend itself
-const builders = [
-  ['uv', ['build', '--wheel', '--out-dir', dist, repoRoot]],
-  ['python3', ['-m', 'build', '--wheel', '--outdir', dist, repoRoot]],
-];
-const built = builders.some(([command, args]) => {
-  const result = spawnSync(command, args, { stdio: 'inherit' });
-  return !result.error && result.status === 0;
-});
+// Upstream's PyPI wheel has this module too. Without it, every start imports all the extractors.
+const hadLazyExtractors = fs.existsSync(lazyExtractors);
+let built = false;
+try {
+  const script = 'devscripts/make_lazy_extractors.py';
+  // Prefer uv, which fetches Python and the build backend itself
+  built = runFirst([
+    ['uv', ['run', '--no-project', 'python', script]],
+    ['python3', [script]],
+  ]) && runFirst([
+    ['uv', ['build', '--wheel', '--out-dir', dist, repoRoot]],
+    ['python3', ['-m', 'build', '--wheel', '--outdir', dist, repoRoot]],
+  ]);
+} finally {
+  // Left in the source tree, it would go stale and shadow edits to the extractors
+  if (!hadLazyExtractors) fs.rmSync(lazyExtractors, { force: true });
+}
 if (!built) {
   console.error('Building the wheel needs `uv`, or `python3` with the `build` package.');
   process.exit(1);
