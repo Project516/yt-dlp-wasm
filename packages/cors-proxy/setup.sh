@@ -161,8 +161,23 @@ node_required_message() {
   echo "a patched Node.js is required (one of $NODE_FLOORS or newer in the same line), found $("${1:-node}" -v 2>/dev/null || echo none)"
 }
 
+# apt does not downgrade, so a newer supported line that is installed stays on it.
+nodesource_line() {
+  local major floor
+  major=$(dpkg-query -W -f '${Version}' nodejs 2>/dev/null | cut -d. -f1) || true
+  for floor in $NODE_FLOORS; do
+    if [ "${floor%%.*}" = "$major" ] && [ "$major" -gt "$NODESOURCE_LINE" ]; then
+      echo "$major"
+      return
+    fi
+  done
+  echo "$NODESOURCE_LINE"
+}
+
 # Debian's own nodejs is an unpatched release line, so NodeSource's wins.
 add_nodesource() {
+  local line
+  line=$(nodesource_line)
   apt_install ca-certificates curl gnupg
   install -d -m 755 /etc/apt/keyrings
   curl -fsSL --retry 3 --max-time 60 https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key |
@@ -170,7 +185,7 @@ add_nodesource() {
   chmod 644 /etc/apt/keyrings/nodesource.gpg
   cat >/etc/apt/sources.list.d/nodesource.sources <<SOURCE
 Types: deb
-URIs: https://deb.nodesource.com/node_$NODESOURCE_LINE.x
+URIs: https://deb.nodesource.com/node_$line.x
 Suites: nodistro
 Components: main
 Signed-By: /etc/apt/keyrings/nodesource.gpg
