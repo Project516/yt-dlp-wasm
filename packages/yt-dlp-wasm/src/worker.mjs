@@ -132,7 +132,13 @@ async function download({ id, url, options }) {
   try {
     await runDownload({ url, options, home }, (event) => postMessage({ type: 'progress', id, event }));
     if (storage === 'opfs') {
-      reply(id, await Promise.all(listFiles(FS, home).map((file) => storedFile(FS, file, file.slice(home.length + 1)))));
+      const paths = listFiles(FS, home);
+      reply(id, await Promise.all(paths.map((file) => storedFile(FS, file, file.slice(home.length + 1)))));
+      // From here on the page deletes them
+      for (const file of paths) {
+        const { opfs } = FS.lookupPath(file, { follow: true }).node;
+        if (opfs) opfs.kept = true;
+      }
       return;
     }
     files = listFiles(FS, home).map((file) => {

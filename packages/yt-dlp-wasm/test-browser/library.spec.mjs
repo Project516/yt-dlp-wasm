@@ -171,8 +171,14 @@ test.describe('storage: opfs', () => {
     const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('yt-dlp-wasm', { create: true });
     const found = {};
     for await (const [id, folder] of root.entries()) {
-      found[id] = [];
-      for await (const entry of folder.values()) found[id].push((await entry.getFile()).size);
+      const sizes = [];
+      try {
+        for await (const entry of folder.values()) sizes.push((await entry.getFile()).size);
+        found[id] = sizes;
+      } catch (error) {
+        // The library deleted it in the meantime
+        if (error.name !== 'NotFoundError') throw error;
+      }
     }
     return found;
   });
@@ -189,6 +195,16 @@ test.describe('storage: opfs', () => {
     const { files: [expected] } = await download(memoryPage, mergeInfo(), MERGE);
     await memoryPage.close();
 
+    // The page ignores an error that follows a result, so collect what the worker sends
+    await context.addInitScript(() => {
+      window.messages = [];
+      window.Worker = class extends Worker {
+        constructor(...args) {
+          super(...args);
+          this.addEventListener('message', ({ data }) => window.messages.push(data));
+        }
+      };
+    });
     const page = await openPage(context, site, { storage: 'opfs' });
     const files = await downloadStored(page, mergeInfo(), MERGE);
     expect(files).toEqual([{ ...expected, fileName: expected.name, fileType: expected.mimeType }]);
@@ -196,8 +212,9 @@ test.describe('storage: opfs', () => {
     expect(sizes).toEqual([expected.bytes.length]);
 
     await page.evaluate(() => window.ytdlp.close());
+    expect(await page.evaluate(() => window.messages.filter(({ type }) => type === 'error'))).toEqual([]);
     expect(await page.evaluate(async () => (await window.files[0].file.arrayBuffer()).byteLength)).toBe(expected.bytes.length);
-    await page.evaluate(() => window.files[0].remove());
+    await page.evaluate(() => Promise.all([window.files[0].remove(), window.files[0].remove()]));
     await expect.poll(() => folders(page)).toEqual({});
   });
 

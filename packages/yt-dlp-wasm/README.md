@@ -73,7 +73,7 @@ link.download = name;
 
 `download` then resolves with `{ name, file, mimeType, remove }` for each file. `file` is a `File` that you can still read after `close()`. Call `remove()` once the user has saved it, because a browser does not report when a save finishes. Files you do not remove are deleted the next time a page on your site uses this option, after the page that made them has closed.
 
-A merge needs free space for about twice the size of the result. When the browser's limit for your site is reached, `download` rejects with an error whose `type` is `QuotaExceededError`. Some browsers do not allow this storage in private windows. The files are then in memory, and the result looks the same.
+A merge needs free space for about twice the size of the result. When the browser's limit for your site is reached, `download` rejects with an error whose `type` is `QuotaExceededError`. With yt-dlp's `ignoreerrors` option it resolves with the files that did fit, and the log has the error. Some browsers do not allow this storage in private windows. The files are then in memory, and the result looks the same.
 
 ### JSPI and the CORS proxy
 

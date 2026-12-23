@@ -46,10 +46,17 @@ export async function createFolder() {
     // Keeps a file until the returned function is called, even after `close`
     keep(name) {
       kept.add(name);
-      return async () => {
-        if (!kept.delete(name)) return;
-        await folder.removeEntry(name);
-        removeWhenDone();
+      let removal;
+      return () => {
+        removal ??= folder.removeEntry(name).then(() => {
+          kept.delete(name);
+          removeWhenDone();
+        }, (error) => {
+          // Lets the caller try again
+          removal = undefined;
+          throw error;
+        });
+        return removal;
       };
     },
     // Call after the worker is terminated

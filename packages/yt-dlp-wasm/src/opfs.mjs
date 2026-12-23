@@ -34,8 +34,8 @@ export async function openStore(folder) {
 
   // Counts the nodes and open streams that use a file, because an unlinked file stays readable
   function release(file) {
-    if (!file || --file.refs || file.saved) return;
-    if (spares.length < SPARE_FILES) {
+    if (!file || --file.refs || file.kept) return;
+    if (!file.saved && spares.length < SPARE_FILES) {
       file.handle.truncate(0);
       spares.push(file);
     } else {
@@ -60,7 +60,8 @@ export async function openStore(folder) {
 
     const fileOps = {
       getattr(node) {
-        const size = io(() => node.opfs.handle.getSize());
+        const { saved, handle } = node.opfs;
+        const size = saved ? saved.size : io(() => handle.getSize());
         const attr = MEMFS.node_ops.getattr(node);
         return { ...attr, size, blocks: Math.ceil(size / attr.blksize) };
       },
@@ -131,10 +132,10 @@ export async function openStore(folder) {
     }, {}, path);
   }
 
-  // Resolves with a File on disk. The file can no longer be used through the filesystem, and
-  // removing its node keeps it in the folder.
+  // Resolves with a File on disk. The file can no longer be read through the filesystem, and
+  // removing its node deletes it unless `kept` is set on it.
   async function save(file) {
-    file.saved = true;
+    file.saved = { size: file.handle.getSize() };
     file.handle.flush();
     file.handle.close();
     return file.entry.getFile();
