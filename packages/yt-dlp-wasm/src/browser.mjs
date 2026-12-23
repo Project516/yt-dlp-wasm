@@ -14,7 +14,9 @@ export async function createYtDlp(options = {}) {
   const { onLog, pyodideIndexURL, ffmpegCoreURL, snapshotURL, wheelURL, ...rest } = options;
   assertCookies(rest.cookies);
   const useOpfs = rest.storage === 'opfs';
-  const folder = useOpfs ? await createFolder().catch(() => undefined) : undefined;
+  const folder = useOpfs ? await createFolder().catch((error) => {
+    console.warn('yt-dlp-wasm: OPFS is not available, so downloads stay in memory:', error);
+  }) : undefined;
   const worker = new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module' });
   const pending = new Map();
   let nextId = 0;
