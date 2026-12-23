@@ -15,7 +15,7 @@ DEFAULT_ORIGINS=https://yt-dlp-wasm.project516.dev
 # Lowest patched Node.js release of each supported line. Odd and EOL majors are
 # refused. Raise these after a Node security release, and NODESOURCE_LINE with
 # the newest LTS.
-NODE_FLOORS="22.23.4 24.22.1 26.12.1"
+NODE_FLOORS="22.24.0 24.24.0 26.15.1"
 NODESOURCE_LINE=24
 
 tunnel_token=
@@ -161,8 +161,23 @@ node_required_message() {
   echo "a patched Node.js is required (one of $NODE_FLOORS or newer in the same line), found $("${1:-node}" -v 2>/dev/null || echo none)"
 }
 
+# apt does not downgrade, so a newer supported line that is installed stays on it.
+nodesource_line() {
+  local major floor
+  major=$(dpkg-query -W -f '${Version}' nodejs 2>/dev/null | cut -d. -f1) || true
+  for floor in $NODE_FLOORS; do
+    if [ "${floor%%.*}" = "$major" ] && [ "$major" -gt "$NODESOURCE_LINE" ]; then
+      echo "$major"
+      return
+    fi
+  done
+  echo "$NODESOURCE_LINE"
+}
+
 # Debian's own nodejs is an unpatched release line, so NodeSource's wins.
 add_nodesource() {
+  local line
+  line=$(nodesource_line)
   apt_install ca-certificates curl gnupg
   install -d -m 755 /etc/apt/keyrings
   curl -fsSL --retry 3 --max-time 60 https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key |
@@ -170,7 +185,7 @@ add_nodesource() {
   chmod 644 /etc/apt/keyrings/nodesource.gpg
   cat >/etc/apt/sources.list.d/nodesource.sources <<SOURCE
 Types: deb
-URIs: https://deb.nodesource.com/node_$NODESOURCE_LINE.x
+URIs: https://deb.nodesource.com/node_$line.x
 Suites: nodistro
 Components: main
 Signed-By: /etc/apt/keyrings/nodesource.gpg
