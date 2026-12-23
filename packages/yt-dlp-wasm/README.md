@@ -44,6 +44,7 @@ await ytdlp.close();
 - `snapshotURL`: the snapshot that yt-dlp starts from in browsers. The default is `dist/snapshot.bin` in the package, next to the module, so a bundler has to serve that folder or you pass this.
 - `wheelURL`: a yt-dlp wheel to install in browsers instead of starting from the snapshot. This is a smaller download but a slower start.
 - `cacheDir`: a directory that keeps yt-dlp's cache for later instances in Node.js, which makes repeated YouTube extractions faster. By default the cache is in memory. The `yt-dlp-wasm` command uses `~/.cache/yt-dlp-wasm`.
+- `storage`: set to `'opfs'` in a browser to keep downloads on disk instead of in memory. See [Large files in a browser](#large-files-in-a-browser).
 - `env`: environment variables for Python.
 - `onLog(line, stream)`: receives each line yt-dlp writes to stdout or stderr.
 
@@ -58,6 +59,21 @@ The returned object has these methods:
 The `options` are the keys of yt-dlp's Python `YoutubeDL` options, as JSON. Calls on one instance run one at a time.
 
 A browser `download` resolves with `{ name, data, mimeType }` for each file, with `data` a `Uint8Array` moved out of the worker without a copy, and frees the file from memory. A Node.js `download` resolves with `{ name, path, size, mimeType }`. Progress events carry `status`, `downloadedBytes`, `totalBytes`, `speed` and `eta`, and postprocessor events carry `postprocessor` and `status`. Types are in `src/index.d.ts`.
+
+### Large files in a browser
+
+By default a browser download stays in memory until your page saves it, and a merge holds the video, the audio and the result at once. With `storage: 'opfs'` they are on disk, in the browser's origin private file system.
+
+```js
+const ytdlp = await createYtDlp({ storage: 'opfs' });
+const [{ name, file, remove }] = await ytdlp.download('https://example.com/video');
+link.href = URL.createObjectURL(file);
+link.download = name;
+```
+
+`download` then resolves with `{ name, file, mimeType, remove }` for each file. `file` is a `File` that you can still read after `close()`. Call `remove()` once the user has saved it, because a browser does not report when a save finishes. Files you do not remove are deleted the next time a page on your site uses this option, after the page that made them has closed.
+
+A merge needs free space for about twice the size of the result. When the browser's limit for your site is reached, `download` rejects with an error whose `type` is `QuotaExceededError`. With yt-dlp's `ignoreerrors` option it resolves with the files that did fit, and the log has the error. Some browsers do not allow this storage in private windows. The files are then in memory, and the result looks the same.
 
 ### JSPI and the CORS proxy
 

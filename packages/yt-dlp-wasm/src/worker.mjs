@@ -2,18 +2,25 @@
 // browser.mjs starts it and talks to it over postMessage.
 import { installYtDlp } from './dependencies.mjs';
 import { createEngine } from './engine.mjs';
+import { YtDlpError } from './errors.mjs';
 import { createHost } from './host-browser.mjs';
 import { mimeTypeOf } from './mime.mjs';
+import { openStore } from './opfs.mjs';
 import { loadSnapshot } from './snapshot.mjs';
+import { openFolder } from './storage.mjs';
 import { PYODIDE_VERSION } from './versions.mjs';
 
 const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 const DEFAULT_CWD = '/home/pyodide';
+const STORE_PATH = '/opfs';
 
 let engine;
+let storage;
+let store;
 let nextDir = 0;
 
-async function init({ corsProxy, corsProxyKey, cookies, pyodideIndexURL = PYODIDE_INDEX_URL, ffmpegCoreURL, snapshotURL, wheelURL, env = {} }) {
+async function init({ corsProxy, corsProxyKey, cookies, pyodideIndexURL = PYODIDE_INDEX_URL, ffmpegCoreURL, snapshotURL, wheelURL, env = {}, folder, storage: requested }) {
+  storage = requested;
   const indexURL = pyodideIndexURL.endsWith('/') ? pyodideIndexURL : `${pyodideIndexURL}/`;
   const options = {
     indexURL,
@@ -38,9 +45,17 @@ async function init({ corsProxy, corsProxyKey, cookies, pyodideIndexURL = PYODID
     py = await loadPyodide(options);
     await installYtDlp(py, wheelURL ?? await defaultWheelURL());
   }
+  if (folder) {
+    try {
+      store = await openStore(await openFolder(folder));
+      store.mount(py.FS, STORE_PATH);
+    } catch (error) {
+      console.warn('yt-dlp-wasm: OPFS is not available, so downloads stay in memory:', error);
+    }
+  }
   engine = await createEngine({
     py,
-    createHost: ({ FS }) => createHost({ FS, coreUrl: ffmpegCoreURL }),
+    createHost: ({ FS }) => createHost({ FS, coreUrl: ffmpegCoreURL, store, storePath: STORE_PATH }),
     cookies,
   });
 }
@@ -84,13 +99,48 @@ function contentsOf(FS, file) {
   return contents instanceof Uint8Array ? contents.subarray(0, usedBytes) : FS.readFile(file);
 }
 
+// `entry` is the file's name in the OPFS folder. A file that did not fit there has none.
+async function storedFile(FS, file, name) {
+  const { opfs } = FS.lookupPath(file, { follow: true }).node;
+  const type = mimeTypeOf(name);
+  const contents = opfs ? await store.save(opfs) : contentsOf(FS, file);
+  return {
+    name,
+    file: new File([contents], name.slice(name.lastIndexOf('/') + 1), { type }),
+    mimeType: type,
+    entry: opfs?.entry.name,
+  };
+}
+
+async function runDownload(request, onEvent) {
+  try {
+    await engine.call({ op: 'download', ...request }, onEvent);
+  } catch (error) {
+    if (!store?.full) throw error;
+    // yt-dlp reports a full disk as a failed conversion, or retries and reports something else
+    throw new YtDlpError("The browser's storage for this site is full", { type: 'QuotaExceededError' });
+  } finally {
+    if (store) store.full = false;
+  }
+}
+
 async function download({ id, url, options }) {
   const { FS } = engine;
-  const home = `/tmp/yt-dlp-${nextDir++}`;
+  const home = `${store ? STORE_PATH : '/tmp'}/yt-dlp-${nextDir++}`;
   FS.mkdirTree(home);
   let files;
   try {
-    await engine.call({ op: 'download', url, options, home }, (event) => postMessage({ type: 'progress', id, event }));
+    await runDownload({ url, options, home }, (event) => postMessage({ type: 'progress', id, event }));
+    if (storage === 'opfs') {
+      const paths = listFiles(FS, home);
+      reply(id, await Promise.all(paths.map((file) => storedFile(FS, file, file.slice(home.length + 1)))));
+      // From here on the page deletes them
+      for (const file of paths) {
+        const { opfs } = FS.lookupPath(file, { follow: true }).node;
+        if (opfs) opfs.kept = true;
+      }
+      return;
+    }
     files = listFiles(FS, home).map((file) => {
       const name = file.slice(home.length + 1);
       return { name, data: contentsOf(FS, file), mimeType: mimeTypeOf(name) };

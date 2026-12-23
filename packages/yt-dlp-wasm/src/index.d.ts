@@ -28,6 +28,12 @@ export interface YtDlpOptions {
    * `yt-dlp-wasm` in the user's cache directory.
    */
   cacheDir?: string;
+  /**
+   * Browser only. `'opfs'` keeps downloads on disk, in the browser's origin private file system,
+   * instead of in memory. `download` then resolves with `StoredFile` objects. Where the browser
+   * does not allow it, such as in some private windows, the same objects hold files in memory.
+   */
+  storage?: 'memory' | 'opfs';
   /** Environment variables for Python. */
   env?: Record<string, string>;
   /** Receives each line yt-dlp writes. */
@@ -69,6 +75,16 @@ export interface BrowserFile {
   mimeType: string;
 }
 
+/** A file produced in a browser with `storage: 'opfs'`. */
+export interface StoredFile {
+  name: string;
+  /** Can be read after `close()` and `terminate()`, until `remove()` is called or the page closes. */
+  file: File;
+  mimeType: string;
+  /** Deletes the file from the browser's storage. Call it after the user has saved the file. */
+  remove(): Promise<void>;
+}
+
 /** A file written to `outputDir` in Node.js. */
 export interface NodeFile {
   name: string;
@@ -83,7 +99,7 @@ export interface YtDlp {
   /** Resolves with the info dict. */
   extractInfo(url: string, options?: YtDlpJsonOptions): Promise<Record<string, any>>;
   /** `url` may also be an info dict from `extractInfo`, which skips extracting the page again. */
-  download(url: string | Record<string, unknown>, options?: YtDlpJsonOptions, download?: DownloadOptions): Promise<Array<BrowserFile | NodeFile>>;
+  download(url: string | Record<string, unknown>, options?: YtDlpJsonOptions, download?: DownloadOptions): Promise<Array<BrowserFile | StoredFile | NodeFile>>;
   /** Finishes the calls in progress, then releases Pyodide. */
   close(): Promise<void>;
   /** Browser: stops now and calls in progress reject. Node.js: refuses new calls only. */

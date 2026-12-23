@@ -2,6 +2,7 @@
 import { assertCookies } from './cookies.mjs';
 import { YtDlpError } from './errors.mjs';
 import { assertJspi } from './jspi.mjs';
+import { createFolder } from './storage.mjs';
 
 export { YtDlpError };
 
@@ -12,6 +13,10 @@ export async function createYtDlp(options = {}) {
   assertJspi();
   const { onLog, pyodideIndexURL, ffmpegCoreURL, snapshotURL, wheelURL, ...rest } = options;
   assertCookies(rest.cookies);
+  const useOpfs = rest.storage === 'opfs';
+  const folder = useOpfs ? await createFolder().catch((error) => {
+    console.warn('yt-dlp-wasm: OPFS is not available, so downloads stay in memory:', error);
+  }) : undefined;
   const worker = new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module' });
   const pending = new Map();
   let nextId = 0;
@@ -48,12 +53,14 @@ export async function createYtDlp(options = {}) {
     closed = true;
     worker.terminate();
     rejectAll(error);
+    folder?.close();
   }
 
   try {
     await request('init', {
       options: {
         ...rest,
+        folder: folder?.id,
         pyodideIndexURL: absolute(pyodideIndexURL),
         ffmpegCoreURL: absolute(ffmpegCoreURL),
         snapshotURL: absolute(snapshotURL),
@@ -65,10 +72,16 @@ export async function createYtDlp(options = {}) {
     throw error;
   }
 
+  async function download(url, ytdlOptions = {}, { onProgress } = {}) {
+    const files = await request('download', { url, options: ytdlOptions }, onProgress);
+    if (!useOpfs) return files;
+    return files.map(({ entry, ...file }) => ({ ...file, remove: entry ? folder.keep(entry) : async () => {} }));
+  }
+
   return {
     run: (args) => request('run', { args }),
     extractInfo: (url, ytdlOptions = {}) => request('extractInfo', { url, options: ytdlOptions }),
-    download: (url, ytdlOptions = {}, { onProgress } = {}) => request('download', { url, options: ytdlOptions }, onProgress),
+    download,
     async close() {
       closed = true;
       await Promise.allSettled([...pending.values()].map(({ promise }) => promise));

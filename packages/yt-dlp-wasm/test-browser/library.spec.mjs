@@ -139,6 +139,146 @@ test.describe('a media host without CORS, through the proxy', () => {
   });
 });
 
+test.describe('storage: opfs', () => {
+  let site;
+  let media;
+  let context;
+
+  // Two formats, so yt-dlp downloads both and merges them with ffmpeg
+  const mergeInfo = () => ({
+    id: 'tiny',
+    title: 'tiny',
+    extractor: 'test',
+    extractor_key: 'Test',
+    webpage_url: `${media.url}/tiny.mp4`,
+    formats: [
+      { format_id: 'v', url: `${media.url}/tiny.mp4`, ext: 'mp4', vcodec: 'h264', acodec: 'none' },
+      { format_id: 'a', url: `${media.url}/tiny.m4a`, ext: 'm4a', vcodec: 'none', acodec: 'aac' },
+    ],
+  });
+  const MERGE = { format: 'v+a', outtmpl: 'merged.%(ext)s' };
+
+  // Keeps the results in window.files and returns what can leave the page
+  const downloadStored = (page, url, options) => page.evaluate(async ([url, options]) => {
+    window.files = await window.ytdlp.download(url, options);
+    return Promise.all(window.files.map(async ({ name, mimeType, file }) => ({
+      name, mimeType, fileName: file.name, fileType: file.type, bytes: Array.from(new Uint8Array(await file.arrayBuffer())),
+    })));
+  }, [url, options]);
+
+  // The files of each instance, by folder
+  const folders = (page) => page.evaluate(async () => {
+    const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('yt-dlp-wasm', { create: true });
+    const found = {};
+    for await (const [id, folder] of root.entries()) {
+      const sizes = [];
+      try {
+        for await (const entry of folder.values()) sizes.push((await entry.getFile()).size);
+        found[id] = sizes;
+      } catch (error) {
+        // The library deleted it in the meantime
+        if (error.name !== 'NotFoundError') throw error;
+      }
+    }
+    return found;
+  });
+
+  test.beforeAll(async () => {
+    [site, media] = await Promise.all([startSiteServer(), startMediaServer({ cors: true })]);
+  });
+  test.beforeEach(async ({ browser }) => { context = await browser.newContext(); });
+  test.afterEach(() => context?.close());
+  test.afterAll(() => Promise.all([site?.close(), media?.close()]));
+
+  test('a merge gives the same file as in memory, and it stays readable after close', async ({ browser }) => {
+    const memoryPage = await openPage(browser, site);
+    const { files: [expected] } = await download(memoryPage, mergeInfo(), MERGE);
+    await memoryPage.close();
+
+    // The page ignores an error that follows a result, so collect what the worker sends
+    await context.addInitScript(() => {
+      window.messages = [];
+      window.Worker = class extends Worker {
+        constructor(...args) {
+          super(...args);
+          this.addEventListener('message', ({ data }) => window.messages.push(data));
+        }
+      };
+    });
+    const page = await openPage(context, site, { storage: 'opfs' });
+    const files = await downloadStored(page, mergeInfo(), MERGE);
+    expect(files).toEqual([{ ...expected, fileName: expected.name, fileType: expected.mimeType }]);
+    const sizes = Object.values(await folders(page)).flat().filter((size) => size);
+    expect(sizes).toEqual([expected.bytes.length]);
+
+    await page.evaluate(() => window.ytdlp.close());
+    expect(await page.evaluate(() => window.messages.filter(({ type }) => type === 'error'))).toEqual([]);
+    expect(await page.evaluate(async () => (await window.files[0].file.arrayBuffer()).byteLength)).toBe(expected.bytes.length);
+    await page.evaluate(() => Promise.all([window.files[0].remove(), window.files[0].remove()]));
+    await expect.poll(() => folders(page)).toEqual({});
+  });
+
+  test('files made faster than the store can open them are all returned', async () => {
+    const page = await openPage(context, site, { storage: 'opfs' });
+    // yt-dlp writes these without waiting on anything, so the store cannot open more files between them
+    const languages = Array.from({ length: 12 }, (_, i) => `x${i}`);
+    const text = (language) => `WEBVTT\n\n00:00.000 --> 00:01.000\n${language}\n`;
+    const files = await downloadStored(page, {
+      ...mergeInfo(),
+      subtitles: Object.fromEntries(languages.map((language) => [language, [{ ext: 'vtt', data: text(language) }]])),
+    }, { ...MERGE, writesubtitles: true, subtitleslangs: ['all'] });
+    const subtitles = files.filter(({ name }) => name.endsWith('.vtt'));
+    expect(files).toHaveLength(13);
+    expect(Object.fromEntries(subtitles.map(({ name, bytes }) => [name, String.fromCharCode(...bytes)])))
+      .toEqual(Object.fromEntries(languages.map((language) => [`merged.${language}.vtt`, text(language)])));
+  });
+
+  test('a new instance deletes the files of a closed page and leaves an open one alone', async () => {
+    const closed = await openPage(context, site, { storage: 'opfs' });
+    await downloadStored(closed, `${media.url}/tiny.mp4`);
+    const [closedId] = Object.keys(await folders(closed));
+    const open = await openPage(context, site, { storage: 'opfs' });
+    await downloadStored(open, `${media.url}/tiny.m4a`);
+    expect(Object.keys(await folders(open))).toHaveLength(2);
+    await closed.close();
+
+    const page = await openPage(context, site, { storage: 'opfs' });
+    await expect.poll(async () => Object.keys(await folders(page))).not.toContain(closedId);
+    expect(await open.evaluate(async () => (await window.files[0].file.arrayBuffer()).byteLength)).toBe(fixtureBytes('tiny.m4a').length);
+  });
+
+  test('terminate deletes the files of an unfinished download', async () => {
+    const page = await openPage(context, site, { storage: 'opfs' });
+    const message = await page.evaluate((url) => new Promise((resolve) => {
+      window.ytdlp.download(url, {}, { onProgress: () => window.ytdlp.terminate() }).then(() => resolve('finished'), (error) => resolve(error.message));
+    }), `${media.url}/tiny.mp4`);
+    expect(message).toContain('terminated');
+    await expect.poll(() => folders(page)).toEqual({});
+  });
+
+  test('downloads stay in memory when the browser refuses OPFS', async () => {
+    await context.addInitScript(() => {
+      navigator.storage.getDirectory = () => Promise.reject(new DOMException('refused', 'SecurityError'));
+    });
+    const page = await openPage(context, site, { storage: 'opfs' });
+    const [file] = await downloadStored(page, `${media.url}/tiny.mp4`, { outtmpl: 'out.%(ext)s' });
+    expect(file).toMatchObject({ name: 'out.mp4', fileName: 'out.mp4', fileType: 'video/mp4' });
+    expect(file.bytes).toEqual(fixtureBytes('tiny.mp4'));
+    await page.evaluate(() => window.files[0].remove());
+  });
+
+  test('a full quota has its own error, and the instance works after it', async () => {
+    const page = await openPage(context, site, { storage: 'opfs' });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Storage.overrideQuotaForOrigin', { origin: site.url, quotaSize: 4000 });
+    const error = await page.evaluate((url) => window.ytdlp.download(url).then(() => null, ({ name, type, message }) => ({ name, type, message })), `${media.url}/tiny.mp4`);
+    expect(error).toMatchObject({ name: 'YtDlpError', type: 'QuotaExceededError' });
+    await cdp.send('Storage.overrideQuotaForOrigin', { origin: site.url });
+    const [file] = await downloadStored(page, `${media.url}/tiny.mp4`);
+    expect(file.bytes).toEqual(fixtureBytes('tiny.mp4'));
+  });
+});
+
 test('wheelURL starts from the wheel', async ({ browser }) => {
   const site = await startSiteServer();
   const { wheel } = JSON.parse(fs.readFileSync(path.join(PACKAGE_ROOT, 'dist/wheel.json'), 'utf8'));

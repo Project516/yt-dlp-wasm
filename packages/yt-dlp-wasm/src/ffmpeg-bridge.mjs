@@ -1,9 +1,12 @@
 // Runs ffmpeg and ffprobe on ffmpeg.wasm for `yt_dlp_host.run_ffmpeg`. The core
 // has its own filesystem, so each command copies in the files it names, at the
 // same paths. Files the command creates are copied back to the Pyodide
-// filesystem and every file is removed from the core afterwards.
+// filesystem and every file is removed from the core afterwards. Files in an
+// OPFS store (opfs.mjs) are shared instead of copied, in both directions.
 // Commands share one core: a dropped core's memory waits for a GC, which does
 // not run often enough to stop several of them piling up.
+
+import { shareFile } from './opfs.mjs';
 
 const PROGRAMS = { ffmpeg: 'exec', ffprobe: 'ffprobe' };
 
@@ -112,6 +115,12 @@ export function createFfmpegRunner({ FS: pyFS, createCore }) {
     const copyIn = (file) => {
       if (copied.has(file) || !isFile(pyFS, file)) return false;
       mirrorDir(dirname(file));
+      const { opfs } = pyFS.lookupPath(file, { follow: true }).node;
+      if (opfs) {
+        shareFile(coreFS, file, opfs);
+        copied.set(file, {});
+        return true;
+      }
       coreFS.writeFile(file, readBytes(pyFS, file), { canOwn: true });
       const { contents, usedBytes } = coreFS.lookupPath(file).node;
       copied.set(file, { contents, usedBytes });
@@ -145,12 +154,22 @@ export function createFfmpegRunner({ FS: pyFS, createCore }) {
       shared = undefined;
     } finally {
       core.reset();
+      // An open stream would keep its file in the store
+      for (const stream of coreFS.streams) if (stream?.node?.opfs) coreFS.close(stream);
     }
 
     try {
       for (const dir of dirs) {
         for (const file of filesIn(coreFS, dir)) {
           const node = coreFS.lookupPath(file).node;
+          if (node.opfs) {
+            if (isFile(pyFS, file)) {
+              if (pyFS.lookupPath(file, { follow: true }).node.opfs === node.opfs) continue;
+              pyFS.unlink(file);
+            }
+            shareFile(pyFS, file, node.opfs);
+            continue;
+          }
           const before = copied.get(file);
           if (before?.contents === node.contents && before.usedBytes === node.usedBytes) continue;
           pyFS.writeFile(file, node.contents?.subarray(0, node.usedBytes) ?? new Uint8Array(0), { canOwn: true });
