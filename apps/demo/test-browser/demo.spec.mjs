@@ -83,7 +83,7 @@ test.describe('with a media host behind the proxy', () => {
   });
 
   // Opens a fresh page that tracks its live workers
-  async function openDemo(browser, browserSettings = { mode: 'own', url: `http://127.0.0.1:${proxy.port}/`, key: '' }) {
+  async function openDemo(browser, browserSettings = { mode: 'own', url: `http://127.0.0.1:${proxy.port}/`, key: '' }, search = '') {
     const demo = await browser.newPage();
     const pageErrors = [];
     demo.on('pageerror', (error) => pageErrors.push(error.message));
@@ -103,9 +103,28 @@ test.describe('with a media host behind the proxy', () => {
         }
       };
     }, JSON.stringify(browserSettings));
-    await demo.goto(PAGE);
+    await demo.goto(`${PAGE}${search}`);
     return { demo, pageErrors };
   }
+
+  test('?storage=opfs saves the file from disk', async ({ browser }) => {
+    const { demo, pageErrors } = await openDemo(browser, undefined, '?storage=opfs');
+    await expect(demo.locator('#storage-hint')).toContainText('held on disk');
+    // The second download replaces the first one
+    for (const file of ['tiny.mp4', 'tiny.m4a']) {
+      await demo.getByLabel('Link').fill(`${media.url}/${file}`);
+      const [saved] = await Promise.all([
+        demo.waitForEvent('download'),
+        demo.getByRole('button', { name: 'Download' }).click(),
+      ]);
+      expect(saved.suggestedFilename()).toBe(file);
+      expect([...fs.readFileSync(await saved.path())]).toEqual(fixtureBytes(file));
+    }
+    await demo.locator('#log-panel summary').click();
+    await expect(demo.locator('#log')).toContainText('Destination: /opfs/');
+    expect(pageErrors).toEqual([]);
+    await demo.close();
+  });
 
   test('canceling during startup leaves no worker behind when the proxy settings change', async ({ browser }) => {
     const { demo } = await openDemo(browser);
