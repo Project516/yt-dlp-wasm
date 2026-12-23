@@ -109,6 +109,7 @@ test.describe('with a media host behind the proxy', () => {
 
   test('?storage=opfs saves the file from disk', async ({ browser }) => {
     const { demo, pageErrors } = await openDemo(browser, undefined, '?storage=opfs');
+    await expect(demo.locator('#storage-hint')).toContainText('held on disk');
     // The second download replaces the first one
     for (const file of ['tiny.mp4', 'tiny.m4a']) {
       await demo.getByLabel('Link').fill(`${media.url}/${file}`);

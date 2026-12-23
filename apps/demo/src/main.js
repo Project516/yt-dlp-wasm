@@ -278,7 +278,7 @@ function setBusy(value) {
   form.setAttribute('aria-busy', String(busy));
 }
 
-if (STORAGE === 'opfs') $('storage-hint').textContent = 'Files are held on disk until you close this page. A merge needs free space for about twice the size of the video.';
+if (STORAGE === 'opfs') $('storage-hint').textContent = 'Files are held on disk. Old ones are deleted the next time you open this page with ?storage=opfs. A merge needs free space for about twice the size of the video.';
 
 let blobUrl;
 let removeSaved;
