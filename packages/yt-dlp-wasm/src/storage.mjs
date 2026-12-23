@@ -1,0 +1,61 @@
+// Gives each instance an OPFS folder of its own. The page holds a web lock for as long as it needs
+// the folder, so a folder without a lock was left by a closed page and can be deleted.
+const ROOT = 'yt-dlp-wasm';
+const lockName = (id) => `${ROOT}/${id}`;
+// A terminated worker keeps its files open for a moment, and open files cannot be deleted
+const DELETE_RETRIES_MS = [0, 100, 1000, 5000];
+
+async function openRoot() {
+  return (await navigator.storage.getDirectory()).getDirectoryHandle(ROOT, { create: true });
+}
+
+async function removeLeftovers(root) {
+  for (const id of await Array.fromAsync(root.keys())) {
+    await navigator.locks.request(lockName(id), { ifAvailable: true },
+      (lock) => lock && root.removeEntry(id, { recursive: true }).catch(() => {}));
+  }
+}
+
+// Runs in the worker
+export const openFolder = async (id) => (await openRoot()).getDirectoryHandle(id);
+
+// Rejects where OPFS is not available, such as in some private windows.
+export async function createFolder() {
+  const root = await openRoot();
+  removeLeftovers(root).catch(() => {});
+  const id = crypto.randomUUID();
+  const unlock = await new Promise((resolve, reject) => {
+    navigator.locks.request(lockName(id), () => new Promise((release) => { resolve(release); })).catch(reject);
+  });
+  const folder = await root.getDirectoryHandle(id, { create: true });
+  const kept = new Set();
+  let closed = false;
+
+  async function removeWhenDone() {
+    if (!closed) return;
+    for (const delay of DELETE_RETRIES_MS) {
+      await new Promise((resolve) => { setTimeout(resolve, delay); });
+      if (kept.size) return;
+      if (await root.removeEntry(id, { recursive: true }).then(() => true, () => false)) break;
+    }
+    unlock();
+  }
+
+  return {
+    id,
+    // Keeps a file until the returned function is called, even after `close`
+    keep(name) {
+      kept.add(name);
+      return async () => {
+        if (!kept.delete(name)) return;
+        await folder.removeEntry(name);
+        removeWhenDone();
+      };
+    },
+    // Call after the worker is terminated
+    close() {
+      closed = true;
+      removeWhenDone();
+    },
+  };
+}

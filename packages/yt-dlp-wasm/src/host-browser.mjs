@@ -1,5 +1,6 @@
 // The `yt_dlp_host` module Python imports under Pyodide in a browser.
 // Mirrors host-node.mjs. Pass `coreUrl` to load the ffmpeg core from somewhere else.
+// `store` is an OPFS store that is already mounted in `FS` at `storePath`.
 import { coreFactory, createFfmpegRunner } from './ffmpeg-bridge.mjs';
 import { FFMPEG_CORE_VERSION } from './versions.mjs';
 
@@ -36,7 +37,7 @@ function runJs(script) {
   });
 }
 
-export function createHost({ FS, coreUrl = CORE_URL }) {
+export function createHost({ FS, coreUrl = CORE_URL, store, storePath }) {
   coreUrl = coreUrl.replace(/\/$/, '');
   let factory;
   const createCore = async (options) => {
@@ -47,7 +48,17 @@ export function createHost({ FS, coreUrl = CORE_URL }) {
       ]);
       return coreFactory(createFFmpegCore, module);
     })();
-    return (await factory)(options);
+    const core = await (await factory)(options);
+    store?.mount(core.FS, storePath);
+    return core;
   };
-  return { run_js: runJs, run_ffmpeg: createFfmpegRunner({ FS, createCore }) };
+  const runFfmpeg = createFfmpegRunner({ FS, createCore });
+  return {
+    run_js: runJs,
+    async run_ffmpeg(...args) {
+      // The store cannot open more files while a command runs
+      await store?.fill();
+      return runFfmpeg(...args);
+    },
+  };
 }
