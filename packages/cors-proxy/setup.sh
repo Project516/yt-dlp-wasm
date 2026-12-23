@@ -15,7 +15,7 @@ DEFAULT_ORIGINS=https://yt-dlp-wasm.project516.dev
 # Lowest patched Node.js release of each supported line. Odd and EOL majors are
 # refused. Raise these after a Node security release, and NODESOURCE_LINE with
 # the newest LTS.
-NODE_FLOORS="22.23.4 24.22.1 26.12.1"
+NODE_FLOORS="22.24.0 24.24.0 26.15.1"
 NODESOURCE_LINE=24
 
 tunnel_token=
