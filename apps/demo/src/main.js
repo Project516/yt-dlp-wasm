@@ -21,7 +21,7 @@ const audioOptions = (codec) => ({
 });
 
 const STAGES = ['runtime', 'info', 'download', 'process'];
-const STAGE_LABELS = { runtime: 'Loading the runtime', info: 'Fetching info', download: 'Downloading', process: 'Processing', done: 'Done' };
+const STAGE_LABELS = { runtime: 'Getting ready', info: 'Finding the video', download: 'Downloading', process: 'Finishing the file', done: 'Done' };
 const PROCESS_LABELS = { Merger: 'Merging video and audio', ExtractAudio: 'Converting the audio' };
 
 const $ = (id) => document.getElementById(id);
@@ -222,7 +222,7 @@ class UserError extends Error {
 
 function setStage(stage) {
   const current = STAGES.indexOf(stage);
-  stageList.hidden = false;
+  stageList.hidden = stage === 'done';
   STAGES.forEach((name, index) => {
     const item = stageList.querySelector(`[data-stage="${name}"]`);
     if (stage === 'done' || index < current) item.dataset.state = 'done';

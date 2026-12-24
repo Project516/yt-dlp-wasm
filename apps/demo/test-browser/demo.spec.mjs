@@ -51,6 +51,7 @@ test.describe('with a media host behind the proxy', () => {
     expect(name).toBe('tiny.mp4');
     expect(bytes).toEqual(fixtureBytes('tiny.mp4'));
     await expect(page.locator('#done')).toBeVisible();
+    await expect(page.locator('#stages')).toBeHidden();
     await expect(page.locator('#done-name')).toHaveText('tiny.mp4');
     await expect(page.locator('#media-title')).toHaveText('tiny');
     await expect(page.locator('#stages li[data-state="done"]')).toHaveCount(4);
