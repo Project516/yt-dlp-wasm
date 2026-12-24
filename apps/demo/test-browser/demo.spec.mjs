@@ -137,8 +137,9 @@ test.describe('with a media host behind the proxy', () => {
 
   test('files are saved from disk, and the copy can be deleted', async ({ browser }) => {
     const { demo, pageErrors } = await openDemo(browser);
-    // The second download replaces the first one
-    for (const file of ['tiny.mp4', 'tiny.m4a']) {
+    // Each download replaces the one before it. The first delete fails, so the last download retries it.
+    for (const file of ['tiny.mp4', 'tiny.m4a', 'tiny.mp4']) {
+      if (file === 'tiny.m4a') await demo.evaluate(refuseOneDelete);
       await demo.getByLabel('Link').fill(`${media.url}/${file}`);
       const [saved] = await Promise.all([
         demo.waitForEvent('download'),
@@ -149,7 +150,7 @@ test.describe('with a media host behind the proxy', () => {
     }
     await demo.locator('#log-panel summary').click();
     await expect(demo.locator('#log')).toContainText('Destination: /opfs/');
-    await expect.poll(() => storedSizes(demo)).toEqual([fixtureBytes('tiny.m4a').length]);
+    await expect.poll(() => storedSizes(demo)).toEqual([fixtureBytes('tiny.mp4').length]);
     // A failed delete can be tried again
     await demo.evaluate(refuseOneDelete);
     await demo.getByRole('button', { name: 'Delete the copy' }).click();

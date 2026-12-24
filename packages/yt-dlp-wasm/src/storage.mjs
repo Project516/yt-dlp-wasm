@@ -44,6 +44,7 @@ export async function createFolder() {
   async function removeWhenDone() {
     if (!closed) return;
     await removeFolder(root, id, () => !kept.size);
+    // Also after a failed delete, because other pages only clean up folders without a lock
     if (!kept.size) unlock();
   }
 

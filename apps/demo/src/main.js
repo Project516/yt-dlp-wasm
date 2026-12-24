@@ -279,19 +279,23 @@ function setBusy(value) {
 // Rejects in some private windows, which keep files in memory
 removeLeftovers().catch(() => {});
 
-// The last file, until its copy in the browser is deleted
-let saved;
+// The last file, and earlier ones that could not be deleted yet
+const copies = new Set();
 
-async function deleteCopy(copy) {
-  await copy.remove();
-  URL.revokeObjectURL(copy.url);
+async function deleteCopies() {
+  const results = await Promise.allSettled([...copies].map(async (copy) => {
+    await copy.remove();
+    URL.revokeObjectURL(copy.url);
+    copies.delete(copy);
+  }));
+  const failed = results.find(({ status }) => status === 'rejected');
+  if (failed) throw failed.reason;
 }
 
 $('delete-copy').addEventListener('click', async (event) => {
   const button = event.currentTarget;
   try {
-    await deleteCopy(saved);
-    saved = undefined;
+    await deleteCopies();
     $('done').hidden = true;
     goButton.focus();
   } catch {
@@ -301,10 +305,11 @@ $('delete-copy').addEventListener('click', async (event) => {
 });
 
 function saveFile(file) {
-  if (saved) deleteCopy(saved).catch((error) => onLog(`[demo] Could not delete the previous file: ${error.message}`));
-  saved = { url: URL.createObjectURL(file.file), remove: file.remove };
+  deleteCopies().catch((error) => onLog(`[demo] Could not delete the previous file: ${error.message}`));
+  const url = URL.createObjectURL(file.file);
+  copies.add({ url, remove: file.remove });
   const link = $('done-link');
-  link.href = saved.url;
+  link.href = url;
   link.download = file.name;
   $('done-name').textContent = file.name;
   $('done-size').textContent = `(${formatBytes(file.file.size)})`;
@@ -389,7 +394,7 @@ async function start(url, kind, codec) {
     if (run.canceled) return;
     stageList.hidden = true;
     // The last file takes up space too, so offer to save and delete it
-    if (error.type === 'QuotaExceededError' && saved) $('done').hidden = false;
+    if (error.type === 'QuotaExceededError' && copies.size) $('done').hidden = false;
     if (error instanceof UserError) {
       showError(error.title, error.message);
       const panel = error.target?.closest('details');
