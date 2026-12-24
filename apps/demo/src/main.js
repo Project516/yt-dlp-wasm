@@ -1,4 +1,4 @@
-import { createYtDlp } from '@project516/yt-dlp-wasm';
+import { createYtDlp, removeLeftovers } from '@project516/yt-dlp-wasm';
 import snapshotURL from '../../../packages/yt-dlp-wasm/dist/snapshot.bin?url';
 import './style.css';
 import { explain } from './explain.js';
@@ -7,8 +7,6 @@ import { retryFlagged } from './retry.js';
 
 const DEMO_PROXY = import.meta.env.VITE_DEMO_PROXY_URL || 'https://yt-dlp-wasm-proxy-demo.ytdlp-wasm-demo.workers.dev';
 const STORAGE_KEY = 'yt-dlp-wasm-demo';
-// ?storage=opfs keeps downloads on disk. It is not the default until it is tested on phones.
-const STORAGE = new URLSearchParams(location.search).get('storage') === 'opfs' ? 'opfs' : 'memory';
 const MAX_LOG_LINES = 2000;
 const MAX_COOKIES_BYTES = 2 * 1024 * 1024;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
@@ -176,7 +174,7 @@ function getYtDlp(proxy) {
   if (instance?.key === key) return instance.promise;
   dropInstance();
   const entry = { key, ytdlp: null };
-  entry.promise = createYtDlp({ ...proxy, cookies: cookies.text || undefined, snapshotURL, storage: STORAGE, onLog }).then((ytdlp) => {
+  entry.promise = createYtDlp({ ...proxy, cookies: cookies.text || undefined, snapshotURL, storage: 'opfs', onLog }).then((ytdlp) => {
     if (instance !== entry) {
       ytdlp.terminate();
       throw SUPERSEDED;
@@ -278,22 +276,43 @@ function setBusy(value) {
   form.setAttribute('aria-busy', String(busy));
 }
 
-if (STORAGE === 'opfs') $('storage-hint').textContent = 'Files are held on disk. Old ones are deleted the next time you open this page with ?storage=opfs. A merge needs free space for about twice the size of the video.';
+// Rejects in some private windows, which keep files in memory
+removeLeftovers().catch(() => {});
 
-let blobUrl;
-let removeSaved;
+// The last file, and earlier ones that could not be deleted yet
+const copies = new Set();
+
+async function deleteCopies() {
+  const results = await Promise.allSettled([...copies].map(async (copy) => {
+    await copy.remove();
+    URL.revokeObjectURL(copy.url);
+    copies.delete(copy);
+  }));
+  const failed = results.find(({ status }) => status === 'rejected');
+  if (failed) throw failed.reason;
+}
+
+$('delete-copy').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  try {
+    await deleteCopies();
+    $('done').hidden = true;
+    goButton.focus();
+  } catch {
+    button.textContent = 'Could not delete, try again';
+    setTimeout(() => { button.textContent = 'Delete the copy'; }, 2000);
+  }
+});
 
 function saveFile(file) {
-  if (blobUrl) URL.revokeObjectURL(blobUrl);
-  removeSaved?.().catch(() => {});
-  removeSaved = file.remove;
-  const contents = file.file ?? new Blob([file.data], { type: file.mimeType });
-  blobUrl = URL.createObjectURL(contents);
+  deleteCopies().catch((error) => onLog(`[demo] Could not delete the previous file: ${error.message}`));
+  const url = URL.createObjectURL(file.file);
+  copies.add({ url, remove: file.remove });
   const link = $('done-link');
-  link.href = blobUrl;
+  link.href = url;
   link.download = file.name;
   $('done-name').textContent = file.name;
-  $('done-size').textContent = `(${formatBytes(contents.size)})`;
+  $('done-size').textContent = `(${formatBytes(file.file.size)})`;
   $('done').hidden = false;
   link.click();
 }
@@ -374,6 +393,8 @@ async function start(url, kind, codec) {
   } catch (error) {
     if (run.canceled) return;
     stageList.hidden = true;
+    // The last file takes up space too, so offer to save and delete it
+    if (error.type === 'QuotaExceededError' && copies.size) $('done').hidden = false;
     if (error instanceof UserError) {
       showError(error.title, error.message);
       const panel = error.target?.closest('details');

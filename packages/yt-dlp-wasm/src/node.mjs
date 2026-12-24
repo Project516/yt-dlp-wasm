@@ -13,6 +13,8 @@ import { mimeTypeOf } from './mime.mjs';
 import { loadSnapshot } from './snapshot.mjs';
 
 export { YtDlpError } from './errors.mjs';
+// Browser only, and here so shared code can import it
+export async function removeLeftovers() {}
 
 const DIST = new URL('../dist/', import.meta.url);
 const WHEEL_MOUNT = '/yt-dlp-wasm-dist';

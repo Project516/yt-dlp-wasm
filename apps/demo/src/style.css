@@ -162,7 +162,8 @@ progress::-moz-progress-bar { background: var(--accent); }
 
 .canceled { margin-top: 1.5rem; }
 
-.done { margin-top: 1.5rem; padding: 1rem; border-radius: var(--radius); background: var(--surface); display: grid; gap: 0.25rem; }
+.done { margin-top: 1.5rem; padding: 1rem; border-radius: var(--radius); background: var(--surface); display: grid; gap: 0.25rem; justify-items: start; }
+.done button { margin-top: 0.5rem; }
 .done p { margin: 0; overflow-wrap: anywhere; }
 .done-title { font-weight: 650; color: var(--accent); }
 

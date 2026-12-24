@@ -45,7 +45,7 @@
         <button type="submit" id="go" class="primary">Download</button>
         <button type="button" id="cancel" class="secondary" hidden>Cancel</button>
       </div>
-      <p class="hint" id="storage-hint">Files are held in memory, so very large videos may fail on low-memory devices.</p>
+      <p class="hint">Large videos need free space on this device, about twice the size of the video.</p>
     </form>
 
     <div id="error" class="error" role="alert" hidden>
@@ -88,6 +88,8 @@
       <p class="done-title">Done</p>
       <p><span id="done-name"></span> <span id="done-size"></span></p>
       <p class="hint">The download should have started. If it did not, <a id="done-link" href="#">save the file</a>.</p>
+      <p class="hint">Your browser keeps a copy for this page. Once the file is saved, you can delete the copy.</p>
+      <button type="button" id="delete-copy" class="secondary small">Delete the copy</button>
     </div>
 
     <details id="proxy-panel" class="panel">
