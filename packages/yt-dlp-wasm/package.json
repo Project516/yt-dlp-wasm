@@ -39,7 +39,7 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
-    "@project516/ffmpeg-wasm-core-jspi": "0.22.0",
+    "@project516/ffmpeg-wasm-core-jspi": "0.23.0",
     "pyodide": "314.0.8"
   },
   "devDependencies": {
