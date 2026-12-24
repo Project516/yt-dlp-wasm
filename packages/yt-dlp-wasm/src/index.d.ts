@@ -117,6 +117,7 @@ export function createYtDlp(options?: YtDlpOptions): Promise<YtDlp>;
 
 /**
  * Browser only. Deletes files that closed pages left with `storage: 'opfs'`, without starting yt-dlp.
- * Rejects where the browser does not allow this storage.
+ * A file that cannot be deleted is left for the next call. Rejects where the browser does not allow
+ * this storage.
  */
 export function removeLeftovers(): Promise<void>;

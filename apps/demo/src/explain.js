@@ -41,7 +41,7 @@ export function explain(error, { usingDemoProxy, hasCookies = false }) {
     return { title: 'The site is rate limiting the proxy', detail: `It limits ${addresses}. Try again in a minute.` };
   }
   if (error?.type === 'QuotaExceededError') {
-    return { title: 'There is not enough free space', detail: 'Free up space on this device and try again, or try audio only.' };
+    return { title: 'There is not enough free space', detail: 'Free up space on this device, or try audio only. If your last file is shown below, save it and then delete the copy.' };
   }
   if (/out of memory|RangeError|worker failed|allocation/i.test(raw)) {
     return { title: 'The browser ran out of memory', detail: 'This video is too large for this device. Try audio only.' };

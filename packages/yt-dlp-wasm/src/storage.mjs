@@ -9,12 +9,20 @@ async function openRoot() {
   return (await navigator.storage.getDirectory()).getDirectoryHandle(ROOT, { create: true });
 }
 
+async function removeFolder(root, id, unused = () => true) {
+  for (const delay of DELETE_RETRIES_MS) {
+    await new Promise((resolve) => { setTimeout(resolve, delay); });
+    if (!unused()) return;
+    if (await root.removeEntry(id, { recursive: true }).then(() => true, () => false)) return;
+  }
+}
+
 // Deletes the files of closed pages. Rejects where OPFS is not available.
 export async function removeLeftovers() {
   const root = await openRoot();
   for (const id of await Array.fromAsync(root.keys())) {
     await navigator.locks.request(lockName(id), { ifAvailable: true },
-      (lock) => lock && root.removeEntry(id, { recursive: true }).catch(() => {}));
+      (lock) => lock && removeFolder(root, id));
   }
 }
 
@@ -35,12 +43,8 @@ export async function createFolder() {
 
   async function removeWhenDone() {
     if (!closed) return;
-    for (const delay of DELETE_RETRIES_MS) {
-      await new Promise((resolve) => { setTimeout(resolve, delay); });
-      if (kept.size) return;
-      if (await root.removeEntry(id, { recursive: true }).then(() => true, () => false)) break;
-    }
-    unlock();
+    await removeFolder(root, id, () => !kept.size);
+    if (!kept.size) unlock();
   }
 
   return {

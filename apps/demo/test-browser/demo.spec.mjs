@@ -126,6 +126,15 @@ test.describe('with a media host behind the proxy', () => {
     return sizes.filter(Boolean);
   });
 
+  // Runs in the page. Browsers refuse to delete a file that is still open.
+  const refuseOneDelete = () => {
+    const { removeEntry } = FileSystemDirectoryHandle.prototype;
+    FileSystemDirectoryHandle.prototype.removeEntry = function refuse() {
+      FileSystemDirectoryHandle.prototype.removeEntry = removeEntry;
+      return Promise.reject(new DOMException('', 'NoModificationAllowedError'));
+    };
+  };
+
   test('files are saved from disk, and the copy can be deleted', async ({ browser }) => {
     const { demo, pageErrors } = await openDemo(browser);
     // The second download replaces the first one
@@ -141,6 +150,10 @@ test.describe('with a media host behind the proxy', () => {
     await demo.locator('#log-panel summary').click();
     await expect(demo.locator('#log')).toContainText('Destination: /opfs/');
     await expect.poll(() => storedSizes(demo)).toEqual([fixtureBytes('tiny.m4a').length]);
+    // A failed delete can be tried again
+    await demo.evaluate(refuseOneDelete);
+    await demo.getByRole('button', { name: 'Delete the copy' }).click();
+    await expect(demo.getByRole('button', { name: 'Could not delete, try again' })).toBeVisible();
     await demo.getByRole('button', { name: 'Delete the copy' }).click();
     await expect(demo.locator('#done')).toBeHidden();
     await expect.poll(() => storedSizes(demo)).toEqual([]);
@@ -153,8 +166,25 @@ test.describe('with a media host behind the proxy', () => {
     await demo.getByLabel('Link').fill(`${media.url}/tiny.mp4`);
     await Promise.all([demo.waitForEvent('download'), demo.getByRole('button', { name: 'Download' }).click()]);
     expect(await storedSizes(demo)).toEqual([fixtureBytes('tiny.mp4').length]);
+    await demo.addInitScript(refuseOneDelete);
     await demo.reload();
     await expect.poll(() => storedSizes(demo)).toEqual([]);
+    await demo.close();
+  });
+
+  test('running out of space keeps the last file and offers to delete it', async ({ browser }) => {
+    const { demo } = await openDemo(browser);
+    await demo.getByLabel('Link').fill(`${media.url}/tiny.mp4`);
+    await Promise.all([demo.waitForEvent('download'), demo.getByRole('button', { name: 'Download' }).click()]);
+    const cdp = await demo.context().newCDPSession(demo);
+    await cdp.send('Storage.overrideQuotaForOrigin', { origin: SITE, quotaSize: 4000 });
+    await demo.getByRole('button', { name: 'Download' }).click();
+    await expect(demo.getByRole('alert')).toContainText('There is not enough free space');
+    await expect(demo.locator('#done-name')).toHaveText('tiny.mp4');
+    const [saved] = await Promise.all([demo.waitForEvent('download'), demo.locator('#done-link').click()]);
+    expect([...fs.readFileSync(await saved.path())]).toEqual(fixtureBytes('tiny.mp4'));
+    await demo.getByRole('button', { name: 'Delete the copy' }).click();
+    await expect(demo.locator('#done')).toBeHidden();
     await demo.close();
   });
 

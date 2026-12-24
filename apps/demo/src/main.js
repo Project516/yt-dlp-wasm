@@ -279,27 +279,32 @@ function setBusy(value) {
 // Rejects in some private windows, which keep files in memory
 removeLeftovers().catch(() => {});
 
-let blobUrl;
-let removeSaved;
+// The last file, until its copy in the browser is deleted
+let saved;
 
-function deleteCopy() {
-  if (blobUrl) URL.revokeObjectURL(blobUrl);
-  blobUrl = undefined;
-  $('done').hidden = true;
-  removeSaved?.().catch((error) => onLog(`Could not delete the last file: ${error.message}`));
+async function deleteCopy(copy) {
+  await copy.remove();
+  URL.revokeObjectURL(copy.url);
 }
 
-$('delete-copy').addEventListener('click', () => {
-  deleteCopy();
-  goButton.focus();
+$('delete-copy').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  try {
+    await deleteCopy(saved);
+    saved = undefined;
+    $('done').hidden = true;
+    goButton.focus();
+  } catch {
+    button.textContent = 'Could not delete, try again';
+    setTimeout(() => { button.textContent = 'Delete the copy'; }, 2000);
+  }
 });
 
 function saveFile(file) {
-  deleteCopy();
-  removeSaved = file.remove;
-  blobUrl = URL.createObjectURL(file.file);
+  if (saved) deleteCopy(saved).catch((error) => onLog(`[demo] Could not delete the previous file: ${error.message}`));
+  saved = { url: URL.createObjectURL(file.file), remove: file.remove };
   const link = $('done-link');
-  link.href = blobUrl;
+  link.href = saved.url;
   link.download = file.name;
   $('done-name').textContent = file.name;
   $('done-size').textContent = `(${formatBytes(file.file.size)})`;
@@ -383,8 +388,8 @@ async function start(url, kind, codec) {
   } catch (error) {
     if (run.canceled) return;
     stageList.hidden = true;
-    // Makes room for the next try
-    if (error.type === 'QuotaExceededError') deleteCopy();
+    // The last file takes up space too, so offer to save and delete it
+    if (error.type === 'QuotaExceededError' && saved) $('done').hidden = false;
     if (error instanceof UserError) {
       showError(error.title, error.message);
       const panel = error.target?.closest('details');
