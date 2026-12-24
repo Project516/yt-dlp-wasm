@@ -2,9 +2,9 @@
 import { assertCookies } from './cookies.mjs';
 import { YtDlpError } from './errors.mjs';
 import { assertJspi } from './jspi.mjs';
-import { createFolder } from './storage.mjs';
+import { createFolder, removeLeftovers } from './storage.mjs';
 
-export { YtDlpError };
+export { YtDlpError, removeLeftovers };
 
 // Relative URLs would resolve against the worker's location, not the page's
 const absolute = (url) => (url === undefined ? undefined : new URL(url, globalThis.location?.href).href);

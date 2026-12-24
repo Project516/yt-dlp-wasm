@@ -9,7 +9,9 @@ async function openRoot() {
   return (await navigator.storage.getDirectory()).getDirectoryHandle(ROOT, { create: true });
 }
 
-async function removeLeftovers(root) {
+// Deletes the files of closed pages. Rejects where OPFS is not available.
+export async function removeLeftovers() {
+  const root = await openRoot();
   for (const id of await Array.fromAsync(root.keys())) {
     await navigator.locks.request(lockName(id), { ifAvailable: true },
       (lock) => lock && root.removeEntry(id, { recursive: true }).catch(() => {}));
@@ -22,7 +24,7 @@ export const openFolder = async (id) => (await openRoot()).getDirectoryHandle(id
 // Rejects where OPFS is not available, such as in some private windows.
 export async function createFolder() {
   const root = await openRoot();
-  removeLeftovers(root).catch(() => {});
+  removeLeftovers().catch(() => {});
   const id = crypto.randomUUID();
   const unlock = await new Promise((resolve, reject) => {
     navigator.locks.request(lockName(id), () => new Promise((release) => { resolve(release); })).catch(reject);

@@ -114,3 +114,9 @@ export class YtDlpError extends Error {
 
 /** Rejects if the runtime has no JSPI. */
 export function createYtDlp(options?: YtDlpOptions): Promise<YtDlp>;
+
+/**
+ * Browser only. Deletes files that closed pages left with `storage: 'opfs'`, without starting yt-dlp.
+ * Rejects where the browser does not allow this storage.
+ */
+export function removeLeftovers(): Promise<void>;

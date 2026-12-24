@@ -36,3 +36,8 @@ test('an unreachable demo proxy mentions its daily limit', () => {
   assert.match(explain(error, { usingDemoProxy: true }).detail, /daily requests/);
   assert.doesNotMatch(explain(error, { usingDemoProxy: false }).detail, /daily/);
 });
+
+test('a full storage says to free up space', () => {
+  const error = Object.assign(new Error("The browser's storage for this site is full"), { type: 'QuotaExceededError' });
+  assert.match(explain(error, { usingDemoProxy: true }).detail, /Free up space/);
+});
