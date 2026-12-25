@@ -8,9 +8,9 @@ import { mimeTypeOf } from './mime.mjs';
 import { openStore } from './opfs.mjs';
 import { loadSnapshot } from './snapshot.mjs';
 import { openFolder } from './storage.mjs';
-import { PYODIDE_VERSION } from './versions.mjs';
+import pkg from '../package.json' with { type: 'json' };
 
-const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${pkg.dependencies.pyodide}/full/`;
 const DEFAULT_CWD = '/home/pyodide';
 const STORE_PATH = '/opfs';
 
@@ -35,7 +35,7 @@ async function init({ corsProxy, corsProxyKey, cookies, pyodideIndexURL = PYODID
   // A snapshot works only with the Pyodide build that made it
   const { loadPyodide, version } = await import(`${indexURL}pyodide.mjs`);
   let py;
-  if (!wheelURL && version === PYODIDE_VERSION) {
+  if (!wheelURL && version === pkg.dependencies.pyodide) {
     const [{ default: createModule }, archive] = await Promise.all([
       import(`${indexURL}pyodide.asm.mjs`),
       fetchSnapshot(snapshotURL ?? new URL('../dist/snapshot.bin', import.meta.url)),
