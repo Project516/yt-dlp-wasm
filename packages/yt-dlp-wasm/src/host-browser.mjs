@@ -2,9 +2,9 @@
 // Mirrors host-node.mjs. Pass `coreUrl` to load the ffmpeg core from somewhere else.
 // `store` is an OPFS store that is already mounted in `FS` at `storePath`.
 import { coreFactory, createFfmpegRunner } from './ffmpeg-bridge.mjs';
-import { FFMPEG_CORE_VERSION } from './versions.mjs';
+import pkg from '../package.json' with { type: 'json' };
 
-const CORE_URL = `https://cdn.jsdelivr.net/npm/@project516/ffmpeg-wasm-core-jspi@${FFMPEG_CORE_VERSION}/dist/esm`;
+const CORE_URL = `https://cdn.jsdelivr.net/npm/@project516/ffmpeg-wasm-core-jspi@${pkg.dependencies['@project516/ffmpeg-wasm-core-jspi']}/dist/esm`;
 const JS_TIMEOUT_MS = 120_000;
 
 // Captures console.log as stdout and cuts off network access.

@@ -31,7 +31,7 @@ The wasm code lives in new files and in small changes to upstream files that app
 
 ## Try it in your browser
 
-The demo at <https://yt-dlp-wasm.project516.dev> runs yt-dlp in your browser and saves a video or its audio as a file. It needs a browser with JSPI (see below) and sends its requests through a rate limited proxy meant for personal use. If a site asks you to sign in, you can load a cookies.txt file in the demo's Cookies settings. Whoever runs the proxy can see the cookies, so load them only if you trust it. The file stays in memory until you close the page. Its source is in [`apps/demo`](apps/demo).
+The demo at <https://yt-dlp-wasm.project516.dev> runs yt-dlp in your browser and saves a video or its audio as a file. It needs a browser with [JSPI](packages/yt-dlp-wasm/README.md#jspi-and-the-cors-proxy) and sends its requests through a rate limited proxy meant for personal use. If a site asks you to sign in, you can load a cookies.txt file in the demo's Cookies settings. Whoever runs the proxy can see the cookies, so load them only if you trust it. The file stays in memory until you close the page. Its source is in [`apps/demo`](apps/demo).
 
 ## Use it as a library
 
@@ -41,40 +41,7 @@ The demo at <https://yt-dlp-wasm.project516.dev> runs yt-dlp in your browser and
 pnpm add @project516/yt-dlp-wasm
 ```
 
-In a browser, Pyodide runs in a module worker the library starts, so the page stays responsive.
-
-```js
-import { createYtDlp } from '@project516/yt-dlp-wasm';
-
-const ytdlp = await createYtDlp({ corsProxy: 'https://your-proxy.example/' });
-const info = await ytdlp.extractInfo('https://example.com/video');
-const [file] = await ytdlp.download(info, { format: 'bestaudio' }, {
-  onProgress: ({ status, downloadedBytes, totalBytes }) => console.log(status, downloadedBytes, totalBytes),
-});
-const url = URL.createObjectURL(new Blob([file.data], { type: file.mimeType }));
-ytdlp.close();
-```
-
-In Node.js, Pyodide runs in the same process and files are written to disk.
-
-```js
-import { createYtDlp } from '@project516/yt-dlp-wasm';
-
-const ytdlp = await createYtDlp();
-const [file] = await ytdlp.download('https://example.com/video', { format: 'bestaudio' }, { outputDir: './downloads' });
-console.log(file.path);
-await ytdlp.close();
-```
-
-The package also installs a `yt-dlp-wasm` command that takes the arguments of `yt-dlp`.
-
-Options, methods and return values are in the [package README](packages/yt-dlp-wasm/README.md) and the types in [`src/index.d.ts`](packages/yt-dlp-wasm/src/index.d.ts).
-
-### JSPI and the CORS proxy
-
-yt-dlp makes blocking network and ffmpeg calls. Pyodide waits on them with JavaScript Promise Integration (JSPI), which current versions of Chrome, Firefox, Safari and Node.js support. On an older browser or Node.js, `createYtDlp` fails with a message that names the versions you need.
-
-A browser blocks a request to another origin unless that origin allows it, and most sites do not. Set `corsProxy` to your own deployment of [`packages/cors-proxy`](packages/cors-proxy). Its README shows how to run one on Cloudflare's free plan, or on an always-on Linux machine at home. YouTube often refuses requests from Cloudflare Workers, because they share datacenter IP addresses, so use a proxy at home for YouTube. Node.js sends requests directly and needs no proxy.
+The package also installs a `yt-dlp-wasm` command that takes the arguments of `yt-dlp`. The [package README](packages/yt-dlp-wasm/README.md) has examples, the options, and notes on JSPI and the CORS proxy.
 
 ## Differences from yt-dlp
 
