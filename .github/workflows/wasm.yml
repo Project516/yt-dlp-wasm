@@ -251,7 +251,11 @@ jobs:
         curl -s -o /dev/null http://127.0.0.1:8787/
     - name: Run the update service
       run: |
-        sudo systemctl start yt-dlp-wasm-proxy-update.service
+        sudo systemctl start yt-dlp-wasm-proxy-update.service || {
+          sudo journalctl --sync
+          sudo journalctl -u yt-dlp-wasm-proxy-update.service --no-pager
+          exit 1
+        }
         systemctl is-active --quiet yt-dlp-wasm-proxy
     - name: Turn off auto-update
       run: |
