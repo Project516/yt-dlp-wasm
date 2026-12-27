@@ -243,7 +243,8 @@ fetch_files() {
   for file in worker.js node.mjs setup.sh; do
     case $base in
       /*) cp "$base/$file" "$tmp_dir/new/$file" ;;
-      *) curl -fsSL --retry 3 --max-time 60 "$base/$file" -o "$tmp_dir/new/$file" ;;
+      # Keep all three downloads within the update unit's TimeoutStartSec
+      *) curl -fsSL --retry 7 --retry-max-time 180 --max-time 60 "$base/$file" -o "$tmp_dir/new/$file" ;;
     esac
   done
   # worker.js is an ES module
