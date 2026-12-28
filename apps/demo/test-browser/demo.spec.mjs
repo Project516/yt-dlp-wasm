@@ -281,7 +281,7 @@ test.describe('with a media host behind the proxy', () => {
     const { demo } = await openDemo(browser);
     try {
       await demo.getByLabel('Link').fill(`http://127.0.0.1:${hls.address().port}/master.m3u8`);
-      // 360 is not offered, so it gets the closest one
+      // 360 is not offered, and nothing is below it, so it gets the lowest one
       for (const [quality, size] of [[null, 1080], ['best', 2160], ['720', 720], ['360', 480]]) {
         if (quality) await demo.getByLabel('Quality').selectOption(quality);
         await Promise.all([demo.waitForEvent('download'), demo.getByRole('button', { name: 'Download' }).click()]);

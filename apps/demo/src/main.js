@@ -11,12 +11,15 @@ const MAX_LOG_LINES = 2000;
 const MAX_COOKIES_BYTES = 2 * 1024 * 1024;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 
-// res:N picks the best quality up to N, or the next one above when there is none
-const videoOptions = (quality) => ({
-  format: 'bv*+ba/b',
-  format_sort: [quality === 'best' ? 'res' : `res:${quality}`, 'ext:mp4:m4a'],
-  merge_output_format: 'mp4',
-});
+const videoOptions = (quality) => {
+  const options = { format: 'bv*+ba/b', format_sort: ['res', 'ext:mp4:m4a'], merge_output_format: 'mp4' };
+  if (quality === 'best') return options;
+  // yt-dlp ranks an extractor's own preference above res:N, so res:N alone can go over the chosen quality.
+  // Limiting both sides to the long side of 16:9 works for portrait videos too.
+  const side = Math.ceil(quality * 16 / 9);
+  const limit = `[width<=?${side}][height<=?${side}]`;
+  return { ...options, format: `bv*${limit}+ba/b${limit}/${options.format}`, format_sort: [`res:${quality}`, 'ext:mp4:m4a'] };
+};
 const audioOptions = (codec) => ({
   format: codec === 'm4a' ? 'ba[ext=m4a]/ba/b' : 'ba/b',
   postprocessors: [{ key: 'FFmpegExtractAudio', preferredcodec: codec, preferredquality: '192' }],
