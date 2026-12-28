@@ -34,6 +34,18 @@
         </div>
       </fieldset>
 
+      <div class="field" id="quality-field">
+        <label for="quality">Quality</label>
+        <select id="quality" name="quality">
+          <option value="best">Best available (largest file)</option>
+          <option value="1080" selected>1080p</option>
+          <option value="720">720p</option>
+          <option value="480">480p</option>
+          <option value="360">360p (smallest file)</option>
+        </select>
+        <p class="hint">If the video does not come in this quality, you get the closest one.</p>
+      </div>
+
       <div class="field" id="audio-field" hidden>
         <label for="codec">Audio format</label>
         <select id="codec" name="codec">
