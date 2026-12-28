@@ -60,6 +60,7 @@ test.describe('with a media host behind the proxy', () => {
   test('audio converts to mp3 on ffmpeg.wasm', async () => {
     await page.getByRole('radio', { name: 'Audio' }).check();
     await expect(page.locator('#audio-field')).toBeVisible();
+    await expect(page.locator('#quality-field')).toBeHidden();
     const { name, bytes } = await download('tiny.mp4');
     expect(name).toBe('tiny.mp3');
     expect(bytes.length).toBeGreaterThan(1000);
@@ -259,6 +260,38 @@ test.describe('with a media host behind the proxy', () => {
       expect(pageErrors).toEqual([]);
     } finally {
       await demo.close();
+    }
+  });
+
+  test('the quality choice picks the matching format', async ({ browser }) => {
+    const requested = [];
+    const segment = fs.readFileSync(path.join(FIXTURES, 'tiny.mp4'));
+    // Tall portrait, so the width is what people call the quality and the height is over 16:9
+    const master = ['#EXTM3U', ...[480, 720, 1080, 2160].flatMap((size) => [
+      `#EXT-X-STREAM-INF:BANDWIDTH=${size}000,RESOLUTION=${size}x${size * 20 / 9},CODECS="avc1.64001f,mp4a.40.2"`, `${size}.m3u8`,
+    ])].join('\n');
+    const hls = http.createServer((req, res) => {
+      if (req.url === '/segment.mp4') return res.end(segment);
+      res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
+      if (req.url === '/master.m3u8') return res.end(master);
+      requested.push(req.url);
+      res.end('#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nsegment.mp4\n#EXT-X-ENDLIST');
+    });
+    await new Promise((resolve) => hls.listen(0, '127.0.0.1', resolve));
+    const { demo } = await openDemo(browser);
+    try {
+      await demo.getByLabel('Link').fill(`http://127.0.0.1:${hls.address().port}/master.m3u8`);
+      // 360 is not offered, and nothing is below it, so it gets the lowest one
+      for (const [quality, size] of [[null, 1080], ['best', 2160], ['720', 720], ['360', 480]]) {
+        if (quality) await demo.getByLabel('Quality').selectOption(quality);
+        await Promise.all([demo.waitForEvent('download'), demo.getByRole('button', { name: 'Download' }).click()]);
+        // yt-dlp reads the first playlist for the duration, so only the last request is the download
+        expect(requested.at(-1)).toBe(`/${size}.m3u8`);
+      }
+    } finally {
+      await demo.close();
+      hls.closeAllConnections();
+      hls.close();
     }
   });
 

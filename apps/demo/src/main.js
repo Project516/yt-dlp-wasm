@@ -11,9 +11,15 @@ const MAX_LOG_LINES = 2000;
 const MAX_COOKIES_BYTES = 2 * 1024 * 1024;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
 
-const VIDEO_OPTIONS = {
-  format: 'bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/bv*[height<=1080]+ba/b[height<=1080]/b',
-  merge_output_format: 'mp4',
+const videoOptions = (quality) => {
+  const options = { format: 'bv*+ba/b', format_sort: ['res', 'ext:mp4:m4a'], merge_output_format: 'mp4' };
+  if (quality === 'best') return options;
+  // yt-dlp ranks an extractor's own preference above res:N, so res:N alone can go over the chosen quality.
+  // The limit is on the shorter side: the height, or the width of a portrait video. The last one is for formats
+  // that list only a height. Formats of unknown size come after all of them, as they are often watermarked or low quality.
+  const limits = [`[aspect_ratio>=1][height<=${quality}]`, `[aspect_ratio<1][width<=${quality}]`, `[height<=${quality}]`];
+  const format = [...limits.map((limit) => `bv*${limit}+ba/b${limit}`), options.format].join('/');
+  return { ...options, format, format_sort: [`res:${quality}`, 'ext:mp4:m4a'] };
 };
 const audioOptions = (codec) => ({
   format: codec === 'm4a' ? 'ba[ext=m4a]/ba/b' : 'ba/b',
@@ -347,7 +353,7 @@ function progressHandler(run) {
   };
 }
 
-async function start(url, kind, codec) {
+async function start(url, { kind, quality, codec }) {
   const run = { canceled: false, demoProxy: usingDemoProxy() };
   current = run;
   resetView();
@@ -382,7 +388,7 @@ async function start(url, kind, codec) {
       noplaylist: true,
       playlist_items: '1',
       outtmpl: '%(title).120B.%(ext)s',
-      ...(kind === 'audio' ? audioOptions(codec) : VIDEO_OPTIONS),
+      ...(kind === 'audio' ? audioOptions(codec) : videoOptions(quality)),
     };
     const [file] = await ytdlp.download(info, options, { onProgress: progressHandler(run) });
     if (run.canceled) return;
@@ -426,12 +432,14 @@ function cancel() {
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  const data = new FormData(form);
-  start(String(data.get('url')).trim(), data.get('kind'), data.get('codec'));
+  const { url, ...choices } = Object.fromEntries(new FormData(form));
+  start(url.trim(), choices);
 });
 
 cancelButton.addEventListener('click', cancel);
 
 form.addEventListener('change', () => {
-  $('audio-field').hidden = new FormData(form).get('kind') !== 'audio';
+  const audio = new FormData(form).get('kind') === 'audio';
+  $('audio-field').hidden = !audio;
+  $('quality-field').hidden = audio;
 });
