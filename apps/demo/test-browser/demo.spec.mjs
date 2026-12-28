@@ -266,9 +266,9 @@ test.describe('with a media host behind the proxy', () => {
   test('the quality choice picks the matching format', async ({ browser }) => {
     const requested = [];
     const segment = fs.readFileSync(path.join(FIXTURES, 'tiny.mp4'));
-    // Portrait, so the width is what people call the quality
+    // Tall portrait, so the width is what people call the quality and the height is over 16:9
     const master = ['#EXTM3U', ...[480, 720, 1080, 2160].flatMap((size) => [
-      `#EXT-X-STREAM-INF:BANDWIDTH=${size}000,RESOLUTION=${size}x${size * 16 / 9},CODECS="avc1.64001f,mp4a.40.2"`, `${size}.m3u8`,
+      `#EXT-X-STREAM-INF:BANDWIDTH=${size}000,RESOLUTION=${size}x${size * 20 / 9},CODECS="avc1.64001f,mp4a.40.2"`, `${size}.m3u8`,
     ])].join('\n');
     const hls = http.createServer((req, res) => {
       if (req.url === '/segment.mp4') return res.end(segment);

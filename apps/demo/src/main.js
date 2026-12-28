@@ -15,10 +15,10 @@ const videoOptions = (quality) => {
   const options = { format: 'bv*+ba/b', format_sort: ['res', 'ext:mp4:m4a'], merge_output_format: 'mp4' };
   if (quality === 'best') return options;
   // yt-dlp ranks an extractor's own preference above res:N, so res:N alone can go over the chosen quality.
-  // Limiting both sides to the long side of 16:9 works for portrait videos too.
-  const side = Math.ceil(quality * 16 / 9);
-  const limit = `[width<=?${side}][height<=?${side}]`;
-  return { ...options, format: `bv*${limit}+ba/b${limit}/${options.format}`, format_sort: [`res:${quality}`, 'ext:mp4:m4a'] };
+  // The limit is on the shorter side: the height, or the width of a portrait video.
+  const limits = [`[aspect_ratio>=?1][height<=?${quality}]`, `[aspect_ratio<1][width<=${quality}]`];
+  const format = [...limits.map((limit) => `bv*${limit}+ba/b${limit}`), options.format].join('/');
+  return { ...options, format, format_sort: [`res:${quality}`, 'ext:mp4:m4a'] };
 };
 const audioOptions = (codec) => ({
   format: codec === 'm4a' ? 'ba[ext=m4a]/ba/b' : 'ba/b',
